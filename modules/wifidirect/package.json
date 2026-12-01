@@ -1,0 +1,6 @@
+{
+  "name": "expo-junto-wifidirect",
+  "version": "0.1.0",
+  "description": "Module natif Junto (wifidirect)",
+  "main": "index.js"
+}

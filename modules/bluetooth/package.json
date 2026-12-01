@@ -1,0 +1,6 @@
+{
+  "name": "expo-junto-bluetooth",
+  "version": "0.1.0",
+  "description": "Module natif Junto (bluetooth)",
+  "main": "index.js"
+}

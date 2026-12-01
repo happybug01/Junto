@@ -35,6 +35,9 @@ export default function RootLayout() {
   const hydrate = useProfile((s) => s.hydrate);
   useEffect(() => {
     void hydrate();
+    // Nettoyage au démarrage : supprime les anciennes APK de mise à jour
+    // téléchargées (la version installée ne prend plus de place dans le cache).
+    void import("../src/updates").then((m) => m.cleanupOldDownloads());
   }, [hydrate]);
   return (
     <ThemeProvider>

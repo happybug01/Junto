@@ -1,6 +1,10 @@
 {
-  "platforms": ["android"],
+  "platforms": [
+    "android"
+  ],
   "android": {
-    "modules": ["expo.modules.junto.bluetooth.ExpoJuntoBluetoothModule"]
+    "modules": [
+      "expo.modules.junto.bluetooth.ExpoJuntoBluetoothModule"
+    ]
   }
 }
