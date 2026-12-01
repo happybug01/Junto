@@ -1,33 +1,9 @@
 import React, { useState } from "react";
-import { View, Text, Pressable, StyleSheet, ScrollView, TextInput, ActivityIndicator } from "react-native";
-import Constants from "expo-constants";
+import { View, Text, Pressable, StyleSheet, ScrollView, TextInput } from "react-native";
 import { useTheme } from "../src/theme";
 import { useProfile, newProfile } from "../src/profile/store";
 import { Appearance } from "../src/storage";
-import {
-  checkForUpdate,
-  downloadUpdate,
-  installApkWithProgress,
-  canInstallPackages,
-  openInstallSettings,
-  cleanupOldDownloads,
-  formatSpeed,
-  formatEta,
-  formatBytes,
-  UpdateInfo,
-  DownloadStats,
-  InstallProgress,
-} from "../src/updates";
-
-type UpdateState =
-  | { kind: "idle" }
-  | { kind: "checking" }
-  | { kind: "uptodate" }
-  | { kind: "done"; update: UpdateInfo; freedBytes: number }
-  | { kind: "available"; update: UpdateInfo }
-  | { kind: "downloading"; update: UpdateInfo; stats: DownloadStats }
-  | { kind: "installing"; update: UpdateInfo; progress: InstallProgress }
-  | { kind: "error"; message: string };
+import { UpdatePanel } from "../src/updates/UpdatePanel";
 
 /** Paramètres : profil, apparence Clair/Sombre/Système, diagnostic. */
 export default function Settings() {
@@ -42,142 +18,10 @@ export default function Settings() {
     { v: "system", label: "⚙️ Système" },
   ];
 
-  const currentVersion = Constants.expoConfig?.version ?? "0.1.0";
-  const [upd, setUpd] = useState<UpdateState>({ kind: "idle" });
-
-  const onCheck = async () => {
-    setUpd({ kind: "checking" });
-    try {
-      const update = await checkForUpdate(currentVersion);
-      setUpd(update ? { kind: "available", update } : { kind: "uptodate" });
-    } catch (e) {
-      setUpd({ kind: "error", message: String(e) });
-    }
-  };
-
-  const onDownloadAndInstall = async () => {
-    if (upd.kind !== "available") return;
-    const update = upd.update;
-    setUpd({ kind: "downloading", update, stats: { percent: 0, speedBytesPerSec: 0, etaSec: null } });
-    try {
-      // 1. téléchargement avec % + vitesse + ETA
-      const fileUri = await downloadUpdate(update, (stats) =>
-        setUpd({ kind: "downloading", update, stats })
-      );
-      // 2. permission d'installation ?
-      if (!(await canInstallPackages())) {
-        await openInstallSettings();
-        setUpd({ kind: "error", message: "Autorise Junto à installer des packages dans les réglages, puis relance." });
-        return;
-      }
-      // 3. installation avec pourcentage réel (PackageInstaller.Session côté natif)
-      setUpd({ kind: "installing", update, progress: { sessionId: 0, status: "writing", progress: 0, message: "Préparation…" } });
-      const unsubscribe = await installApkWithProgress(fileUri, (progress) => {
-        setUpd({ kind: "installing", update, progress });
-        if (progress.status === "success") {
-          // 4. nouvelle version installée : on supprime l'APK téléchargée
-          void cleanupOldDownloads().then((freed) => {
-            setUpd({ kind: "done", update, freedBytes: freed });
-          });
-        }
-      });
-      setTimeout(() => unsubscribe(), 120000); // sécurité : désabonnement après 2 min
-    } catch (e) {
-      setUpd({ kind: "error", message: String(e) });
-    }
-  };
-
   return (
     <ScrollView style={[styles.container, { backgroundColor: palette.bg }]} contentContainerStyle={{ padding: 20 }}>
-<Text style={[styles.h, { color: palette.text, marginTop: 24 }]}>Mise à jour de l'application</Text>
-      <View style={[styles.box, { backgroundColor: palette.surface, borderColor: palette.border }]}>
-        <View style={styles.updateRow}>
-          <View>
-            <Text style={[styles.p, { color: palette.textMuted, fontSize: 12, textTransform: "uppercase", letterSpacing: 1 }]}>Version actuelle</Text>
-            <Text style={[styles.p, { color: palette.text, fontSize: 20, fontWeight: "800" }]}>{currentVersion}</Text>
-          </View>
-          {upd.kind === "idle" && (
-            <Pressable style={[styles.btn, styles.updateBtn, { backgroundColor: palette.primary }]} onPress={onCheck}>
-              <Text style={[styles.btnText, { color: palette.primaryText }]}>🔄 Mise à jour</Text>
-            </Pressable>
-          )}
-          {upd.kind !== "idle" && upd.kind !== "available" && upd.kind !== "downloading" && upd.kind !== "installing" && upd.kind !== "done" && (
-            <Pressable style={[styles.btn, styles.updateBtn, { backgroundColor: palette.surfaceAlt }]} onPress={onCheck}>
-              <Text style={[styles.btnText, { color: palette.text }]}>🔄</Text>
-            </Pressable>
-          )}
-        </View>
-        {upd.kind === "checking" && (
-          <View style={styles.rowCenter}>
-            <ActivityIndicator color={palette.primary} />
-            <Text style={[styles.p, { color: palette.textMuted }]}>Recherche sur GitHub…</Text>
-          </View>
-        )}
-        {upd.kind === "uptodate" && (
-          <Text style={[styles.p, { color: palette.success }]}>✅ Vous êtes à jour.</Text>
-        )}
-        {upd.kind === "available" && (
-          <>
-            <Text style={[styles.p, { color: palette.text }]}>
-              Nouvelle version : {upd.update.tag} ({(upd.update.size / 1048576).toFixed(1)} Mo)
-            </Text>
-            <Pressable style={[styles.btn, { backgroundColor: palette.accent }]} onPress={onDownloadAndInstall}>
-              <Text style={[styles.btnText, { color: "#14121F" }]}>Télécharger et installer {upd.update.tag}</Text>
-            </Pressable>
-          </>
-        )}
-        {upd.kind === "downloading" && (
-          <View>
-            <Text style={[styles.p, { color: palette.text }]}>
-              Téléchargement de {upd.update.tag}… {upd.stats.percent} % · {formatSpeed(upd.stats.speedBytesPerSec)}
-              {upd.stats.etaSec !== null ? ` · ${formatEta(upd.stats.etaSec)}` : ""}
-            </Text>
-            <View style={[styles.progressBar, { backgroundColor: palette.surfaceAlt }]}>
-              <View style={{ width: `${upd.stats.percent}%`, height: 8, borderRadius: 4, backgroundColor: palette.primary }} />
-            </View>
-          </View>
-        )}
-        {upd.kind === "installing" && (
-          <View>
-            <Text style={[styles.p, { color: palette.text }]}>
-              {upd.progress.status === "writing"
-                ? `Préparation de l'installation… ${Math.round(upd.progress.progress * 100)} %`
-                : upd.progress.status === "success"
-                ? "✅ Installée !"
-                : upd.progress.status === "pending_user_action"
-                ? "Validation requise dans l'installateur système…"
-                : upd.progress.status.startsWith("failure") || upd.progress.status === "aborted" || upd.progress.status === "blocked"
-                ? `Échec de l'installation (${upd.progress.message || upd.progress.status})`
-                : `Installation de ${upd.update.tag}… ${Math.round(upd.progress.progress * 100)} %`}
-            </Text>
-            <View style={[styles.progressBar, { backgroundColor: palette.surfaceAlt }]}>
-              <View
-                style={{
-                  width: `${Math.round(upd.progress.progress * 100)}%`,
-                  height: 8,
-                  borderRadius: 4,
-                  backgroundColor: upd.progress.status === "success" ? palette.success : palette.accent,
-                }}
-              />
-            </View>
-          </View>
-        )}
-        {upd.kind === "done" && (
-          <Text style={[styles.p, { color: palette.success }]}>
-            ✅ {upd.update.tag} installée. Ancienne APK supprimée du stockage ({formatBytes(upd.freedBytes)} libérés).
-          </Text>
-        )}
-        {upd.kind === "error" && (
-          <>
-            <Text style={[styles.p, { color: palette.danger }]}>{upd.message}</Text>
-            <Pressable style={[styles.btn, { backgroundColor: palette.surfaceAlt }]} onPress={onCheck}>
-              <Text style={[styles.btnText, { color: palette.text }]}>Réessayer</Text>
-            </Pressable>
-          </>
-        )}
-      </View>
-
-      
+      <Text style={[styles.h, { color: palette.text, marginTop: 24 }]}>Mise à jour de l'application</Text>
+      <UpdatePanel />
 
       <Text style={[styles.h, { color: palette.text }]}>Profil</Text>
       <View style={[styles.box, { backgroundColor: palette.surface, borderColor: palette.border }]}>

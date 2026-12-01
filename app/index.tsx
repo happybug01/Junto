@@ -10,6 +10,7 @@ const MODES = [
   { route: "/online", icon: "🌐", title: "Amis par Internet", desc: "Salon avec code d'invitation, chat et parties en ligne." },
   { route: "/bluetooth", icon: "📶", title: "Bluetooth direct", desc: "Joue à proximité, sans Internet (RFCOMM natif)." },
   { route: "/wifidirect", icon: "📡", title: "Wi-Fi Direct", desc: "Connexion P2P locale entre téléphones proches." },
+  { route: "/update", icon: "🔄", title: "Mise à jour", desc: "Voir la version actuelle et installer la dernière version de Junto." },
 ] as const;
 
 export default function Home() {

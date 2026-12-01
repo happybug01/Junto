@@ -27,6 +27,7 @@ function RootStack() {
         <Stack.Screen name="wifidirect" options={{ title: "Wi-Fi Direct" }} />
         <Stack.Screen name="room/[code]" options={{ title: "Salon" }} />
         <Stack.Screen name="settings" options={{ title: "Paramètres" }} />
+        <Stack.Screen name="update" options={{ title: "Mise à jour" }} />
       </Stack>
     </>
   );
