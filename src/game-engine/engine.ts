@@ -1,5 +1,5 @@
 /**
- * Moteur de jeu Nexus Multi : orchestre les parties, applique les actions
+ * Moteur de jeu Junto : orchestre les parties, applique les actions
  * de façon idempotente, gère les tours, les scores, les bots de remplacement
  * et la reprise après déconnexion. Pur TypeScript, testable sans UI.
  */

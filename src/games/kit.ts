@@ -1,5 +1,5 @@
 /**
- * Fabriques de jeux pour Nexus Multi : helpers pour construire rapidement
+ * Fabriques de jeux pour Junto : helpers pour construire rapidement
  * des GameDefinition cohérents sans répéter la mécanique moteur à chaque jeu.
  */
 import {

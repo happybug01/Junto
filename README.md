@@ -1,4 +1,4 @@
-# Nexus Multi
+# Junto
 
 Application Android de **jeux multijoueurs** pour jouer entre amis : solo contre des bots,
 par Internet, ou à proximité en **Bluetooth direct** / **Wi-Fi Direct** — et fully hors ligne.

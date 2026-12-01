@@ -1,4 +1,4 @@
-package expo.modules.nexusmulti.bluetooth
+package expo.modules.junto.bluetooth
 
 import android.Manifest
 import android.annotation.SuppressLint
@@ -23,7 +23,7 @@ import java.io.OutputStreamWriter
 import java.util.UUID
 
 /**
- * Module natif Bluetooth de Nexus Multi.
+ * Module natif Bluetooth de Junto.
  *
  * - Hôte : BluetoothAdapter.listenUsingRfcommWithServiceRecord (socket RFCOMM
  *   sécurisé via setPin / just-works selon l'appairage), accepte jusqu'à 4 clients.
@@ -34,12 +34,12 @@ import java.util.UUID
  *
  * Ne fonctionne que dans une build native (APK/dev build) — jamais dans Expo Go.
  */
-class ExpoNexusBluetoothModule : Module() {
+class ExpoJuntoBluetoothModule : Module() {
 
   companion object {
-    // UUID du service Nexus Multi (RFCOMM/SPP)
+    // UUID du service Junto (RFCOMM/SPP)
     val SERVICE_UUID: UUID = UUID.fromString("8f2b1c40-6d3e-4a7b-9c5d-2e1f0a8b7c6d")
-    const val SERVICE_NAME = "NexusMulti"
+    const val SERVICE_NAME = "Junto"
     const val MAX_CLIENTS = 4
   }
 
@@ -95,7 +95,7 @@ class ExpoNexusBluetoothModule : Module() {
   }
 
   override fun definition() = ModuleDefinition {
-    Name("ExpoNexusBluetooth")
+    Name("ExpoJuntoBluetooth")
 
     Events("onState", "onMessage", "onError")
 

@@ -6,10 +6,10 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as SecureStore from "expo-secure-store";
 
 const KEYS = {
-  profile: "nexus.profile",
-  appearance: "nexus.appearance",
-  seatTokens: "nexus.seatTokens",
-  resume: "nexus.resume",
+  profile: "junto.profile",
+  appearance: "junto.appearance",
+  seatTokens: "junto.seatTokens",
+  resume: "junto.resume",
 } as const;
 
 export type Appearance = "light" | "dark" | "system";
@@ -44,12 +44,12 @@ export async function saveAppearance(a: Appearance): Promise<void> {
 /** Jetons de siège stockés de façon sécurisée (jamais logués). */
 export async function saveSeatToken(roomCode: string, token: string): Promise<void> {
   await SecureStore.setItemAsync(`seat:${roomCode}`, token, {
-    keychainService: "nexus-multi-seats",
+    keychainService: "junto-seats",
   });
 }
 
 export async function loadSeatToken(roomCode: string): Promise<string | null> {
-  return SecureStore.getItemAsync(`seat:${roomCode}`, { keychainService: "nexus-multi-seats" });
+  return SecureStore.getItemAsync(`seat:${roomCode}`, { keychainService: "junto-seats" });
 }
 
 export async function saveResumeState(roomCode: string, snapshotJson: string): Promise<void> {
@@ -62,5 +62,5 @@ export async function loadResumeState(roomCode: string): Promise<string | null> 
 
 export async function clearRoom(roomCode: string): Promise<void> {
   await AsyncStorage.removeItem(`${KEYS.resume}:${roomCode}`);
-  await SecureStore.deleteItemAsync(`seat:${roomCode}`, { keychainService: "nexus-multi-seats" });
+  await SecureStore.deleteItemAsync(`seat:${roomCode}`, { keychainService: "junto-seats" });
 }

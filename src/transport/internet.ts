@@ -1,5 +1,5 @@
 /**
- * Transport Internet : WebSocket vers le backend de salons Nexus Multi.
+ * Transport Internet : WebSocket vers le backend de salons Junto.
  * Le serveur fait autorité sur l'état canonique des parties.
  */
 import {

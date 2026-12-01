@@ -1,13 +1,13 @@
-// Module app Android de Nexus Multi.
+// Module app Android de Junto.
 apply plugin: "com.android.application"
 apply plugin: "kotlin-android"
 
 android {
-  namespace "com.nexusmulti.app"
+  namespace "com.junto.app"
   compileSdkVersion 36
 
   defaultConfig {
-    applicationId "com.nexusmulti.app"
+    applicationId "com.junto.app"
     minSdkVersion 28          // Android 9 (API 28) — ne pas relever sans accord
     targetSdkVersion 36       // Android 16 (API 36)
     versionCode 1

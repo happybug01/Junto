@@ -1,4 +1,4 @@
-/** Banque de questions QCM par thème (contenu original Nexus Multi). */
+/** Banque de questions QCM par thème (contenu original Junto). */
 
 export interface QuizItem {
   q: string;

@@ -1,6 +1,6 @@
 {
   "platforms": ["android"],
   "android": {
-    "modules": ["expo.modules.nexusmulti.wifidirect.ExpoNexusWifiDirectModule"]
+    "modules": ["expo.modules.junto.wifidirect.ExpoJuntoWifiDirectModule"]
   }
 }

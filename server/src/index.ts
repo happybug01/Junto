@@ -1,5 +1,5 @@
 /**
- * Backend Nexus Multi — salons Internet.
+ * Backend Junto — salons Internet.
  * Le serveur fait autorité : identité de salle, code, adhésions, présence,
  * actions validées, chat, snapshots, fins de partie.
  * Les scores calculés par un client ne sont jamais pris pour argent comptant.
@@ -78,7 +78,7 @@ function publicPlayer(p: Player) {
 }
 
 const wss = new WebSocketServer({ port: PORT });
-console.log(`[nexus-multi] serveur de salons démarré sur ws://localhost:${PORT}`);
+console.log(`[junto] serveur de salons démarré sur ws://localhost:${PORT}`);
 
 wss.on("connection", (ws) => {
   let self: Player | null = null;

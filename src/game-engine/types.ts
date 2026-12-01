@@ -1,5 +1,5 @@
 /**
- * Types centraux du moteur de jeu Nexus Multi.
+ * Types centraux du moteur de jeu Junto.
  * Le moteur est volontairement indépendant de l'UI : aucune import React ici.
  */
 

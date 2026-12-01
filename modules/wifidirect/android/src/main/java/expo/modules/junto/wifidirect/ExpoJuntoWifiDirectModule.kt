@@ -1,4 +1,4 @@
-package expo.modules.nexusmulti.wifidirect
+package expo.modules.junto.wifidirect
 
 import android.Manifest
 import android.content.BroadcastReceiver
@@ -22,7 +22,7 @@ import java.net.ServerSocket
 import java.net.Socket
 
 /**
- * Module natif Wi-Fi Direct (Android P2P) de Nexus Multi.
+ * Module natif Wi-Fi Direct (Android P2P) de Junto.
  *
  * - discoverPeers() lance une découverte de pairs (arrêtée avant toute
  *   nouvelle opération si nécessaire).
@@ -35,7 +35,7 @@ import java.net.Socket
  *
  * Natif uniquement (APK/dev build).
  */
-class ExpoNexusWifiDirectModule : Module() {
+class ExpoJuntoWifiDirectModule : Module() {
 
   companion object {
     const val PORT = 8988
@@ -182,7 +182,7 @@ class ExpoNexusWifiDirectModule : Module() {
   }
 
   override fun definition() = ModuleDefinition {
-    Name("ExpoNexusWifiDirect")
+    Name("ExpoJuntoWifiDirect")
 
     Events("onState", "onMessage", "onError")
 

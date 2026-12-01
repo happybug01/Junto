@@ -1,11 +1,11 @@
 {
   "expo": {
-    "name": "Nexus Multi",
-    "slug": "nexus-multi",
+    "name": "Junto",
+    "slug": "junto",
     "version": "0.1.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "scheme": "nexusmulti",
+    "scheme": "junto",
     "userInterfaceStyle": "automatic",
     "splash": {
       "image": "./assets/splash.png",
@@ -13,7 +13,7 @@
       "backgroundColor": "#6C5CE7"
     },
     "android": {
-      "package": "com.nexusmulti.app",
+      "package": "com.junto.app",
       "versionCode": 1,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
@@ -43,7 +43,7 @@
     ],
     "extra": {
       "eas": {
-        "projectId": "nexus-multi-local"
+        "projectId": "junto-local"
       }
     }
   }

@@ -1,4 +1,4 @@
-/** Thème Nexus Multi : Clair / Sombre / Système, état choisi distinct de la palette appliquée. */
+/** Thème Junto : Clair / Sombre / Système, état choisi distinct de la palette appliquée. */
 import React, { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { useColorScheme } from "react-native";
 import { Appearance, loadAppearance, saveAppearance } from "../storage";

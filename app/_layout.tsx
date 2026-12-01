@@ -16,7 +16,7 @@ function RootStack() {
           contentStyle: { backgroundColor: palette.bg },
         }}
       >
-        <Stack.Screen name="index" options={{ title: "Nexus Multi", headerShown: false }} />
+        <Stack.Screen name="index" options={{ title: "Junto", headerShown: false }} />
         <Stack.Screen name="catalog" options={{ title: "Catalogue" }} />
         <Stack.Screen name="game/[id]" options={{ title: "Jeu" }} />
         <Stack.Screen name="solo" options={{ title: "Solo" }} />

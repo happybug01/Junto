@@ -1,4 +1,4 @@
-/** Agrégation du catalogue Nexus Multi : 50 jeux originaux et jouables. */
+/** Agrégation du catalogue Junto : 50 jeux originaux et jouables. */
 import { GameDefinition, GameCategory } from "../../game-engine/types";
 import { QUIZ_GAMES } from "./quiz";
 import { SOCIAL_GAMES } from "./social";

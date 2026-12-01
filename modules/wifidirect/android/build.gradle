@@ -2,11 +2,11 @@ apply plugin: 'com.android.library'
 apply plugin: 'kotlin-android'
 apply plugin: 'maven-publish'
 
-group = 'expo.modules.nexusmulti'
+group = 'expo.modules.junto'
 version = '0.1.0'
 
 android {
-  namespace "expo.modules.nexusmulti.wifidirect"
+  namespace "expo.modules.junto.wifidirect"
   compileSdkVersion 36
 
   defaultConfig {

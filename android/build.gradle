@@ -1,4 +1,4 @@
-// Configuration Android Nexus Multi — build native (dev build / APK).
+// Configuration Android Junto — build native (dev build / APK).
 // minSdk 28 (Android 9) obligatoire, target/compile SDK 36 (Android 16).
 buildscript {
   ext {

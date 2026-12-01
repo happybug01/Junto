@@ -19,7 +19,7 @@ export default function Home() {
   return (
     <ScrollView style={[styles.container, { backgroundColor: palette.bg }]}>
       <View style={styles.hero}>
-        <Text style={[styles.logo, { color: palette.primary }]}>Nexus Multi</Text>
+        <Text style={[styles.logo, { color: palette.primary }]}>Junto</Text>
         <Text style={[styles.tagline, { color: palette.textMuted }]}>
           50 jeux pour jouer entre amis, en ligne ou à proximité.
         </Text>

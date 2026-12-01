@@ -22,7 +22,7 @@ function loadNative(name: "bluetooth" | "wifidirect"): any {
   // expo-modules-core : requireNativeModule résout le module natif compilé.
   // En dehors d'une build native, ceci lève une erreur explicite.
   const mod = require("expo-modules-core");
-  const m = mod.requireNativeModule(`ExpoNexus${name === "bluetooth" ? "Bluetooth" : "WifiDirect"}`);
+  const m = mod.requireNativeModule(`ExpoJunto${name === "bluetooth" ? "Bluetooth" : "WifiDirect"}`);
   if (!m) throw new Error(`Module natif ${name} indisponible : build native requise (APK/dev build)`);
   return m;
 }
