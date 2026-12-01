@@ -120,6 +120,12 @@ export const ARCADE_GAMES: GameDefinition[] = [
 export function arcadeTick(state: GameState, rng: Rng, dt: number, now = Date.now()): { over: boolean; winners: string[] } {
   const round = state.round;
   if (!round) return { over: false, winners: [] };
+  // variantes paramétrées (logic2) si présentes
+  if (round.data["arcade2"]) {
+    const { tickVariant } = require("./variants") as typeof import("./variants");
+    const r = tickVariant(state, rng, dt, now);
+    return { over: r.over, winners: r.over ? state.winnerIds : [] };
+  }
   const arcade = round.data["arcade"] as ArcadeState;
   // import tardif pour éviter la boucle circulaire
   const { arcadeStep } = require("./logic") as typeof import("./logic");

@@ -15,10 +15,10 @@ function makePlayers(n: number, role: "human" | "bot" = "human"): Player[] {
 }
 
 describe("catalogue", () => {
-  it("contient exactement 54 jeux répartis correctement", () => {
+  it("contient exactement 114 jeux répartis correctement", () => {
     const v = validateCatalog();
-    expect(v.count).toBe(54);
-    expect(v.perCategory.arcade).toBe(4);
+    expect(v.count).toBe(114);
+    expect(v.perCategory.arcade).toBe(64);
     expect(v.perCategory.social).toBe(7);
     expect(v.perCategory.quiz).toBe(12);
     expect(v.perCategory.logic).toBe(11);

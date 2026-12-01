@@ -7,17 +7,25 @@
 import React from "react";
 import { View, Text, StyleSheet } from "react-native";
 import type { ArcadeState, PongState, SnakeState, BomberState, Runner3DState } from "./logic";
+import type { ShooterState, BreakoutState, FlappyState, DodgerState, WhackState, StackerState, ArcadeState2 } from "./logic2";
 import { PONG_W, PONG_H, SNAKE_COLS, SNAKE_ROWS, BOMB_COLS, BOMB_ROWS } from "./logic";
+import { SHOOT_W, SHOOT_H, BRK_W, BRK_H, FLP_W, FLP_H, DOD_W, DOD_H, WHACK_COLS, WHACK_ROWS, STK_COLS, STK_ROWS } from "./logic2";
 
 export const ARCADE_W = 360;
-export const ARCADE_H = 260;
+export const ARCADE_H = 480;
 
-export function ArcadeView({ state }: { state: ArcadeState }) {
+export function ArcadeView({ state }: { state: ArcadeState | ArcadeState2 }) {
   switch (state.kind) {
-    case "pong": return <PongView s={state} />;
-    case "snake": return <SnakeView s={state} />;
-    case "bomber": return <BomberView s={state} />;
-    case "runner3d": return <Runner3DView s={state} />;
+    case "pong": return <PongView s={state as PongState} />;
+    case "snake": return <SnakeView s={state as SnakeState} />;
+    case "bomber": return <BomberView s={state as BomberState} />;
+    case "runner3d": return <Runner3DView s={state as Runner3DState} />;
+    case "shooter": return <ShooterView s={state as ShooterState} />;
+    case "breakout": return <BreakoutView s={state as BreakoutState} />;
+    case "flappy": return <FlappyView s={state as FlappyState} />;
+    case "dodger": return <DodgerView s={state as DodgerState} />;
+    case "whack": return <WhackView s={state as WhackState} />;
+    case "stacker": return <StackerView s={state as StackerState} />;
   }
 }
 
@@ -165,6 +173,100 @@ function Runner3DView({ s }: { s: Runner3DState }) {
       })}
       <View style={{ position: "absolute", left: p.x - 16, top: p.y - 16, width: 32, height: 32, backgroundColor: "#00CEC9", borderRadius: 6 }} />
       <Text style={{ position: "absolute", left: 10, top: 6, color: "#fff", fontWeight: "800" }}>Score : {s.score}</Text>
+    </View>
+  );
+}
+
+// ---------------- nouveaux jeux 2D ----------------
+function ShooterView({ s }: { s: ShooterState }) {
+  const sx = ARCADE_W / SHOOT_W, sy = ARCADE_H / SHOOT_H;
+  return (
+    <View style={[box, { backgroundColor: "#0b0a14" }]}>
+      {s.enemies.map((e, i) => (
+        <View key={i} style={{ position: "absolute", left: e.x * sx - 10, top: e.y * sy - 8, width: 20, height: 16, backgroundColor: "#FF7675", borderRadius: 4 }} />
+      ))}
+      {s.bullets.map((b, i) => (
+        <View key={i} style={{ position: "absolute", left: b.x * sx - 2, top: b.y * sy - 6, width: 4, height: 12, backgroundColor: "#FDCB6E" }} />
+      ))}
+      <View style={{ position: "absolute", left: s.x * sx - s.w / 2, top: s.y * sy - s.h / 2, width: s.w, height: s.h, backgroundColor: "#00CEC9", borderRadius: 6 }} />
+      <Text style={{ position: "absolute", left: 8, top: 6, color: "#fff", fontWeight: "800" }}>Score {s.score} · ❤ {s.lives}</Text>
+    </View>
+  );
+}
+
+function BreakoutView({ s }: { s: BreakoutState }) {
+  const sx = ARCADE_W / BRK_W, sy = ARCADE_H / BRK_H;
+  return (
+    <View style={[box, { backgroundColor: "#101c10" }]}>
+      {s.bricks.filter((b) => b.alive).map((b, i) => (
+        <View key={i} style={{ position: "absolute", left: b.x * sx, top: b.y * sy, width: b.w * sx, height: b.h * sy, backgroundColor: b.hp > 1 ? "#E17055" : "#55EFC4" }} />
+      ))}
+      <View style={{ position: "absolute", left: (s.paddleX - s.paddleW / 2) * sx, top: (BRK_H - 22) * sy, width: s.paddleW * sx, height: 10, backgroundColor: "#00CEC9", borderRadius: 4 }} />
+      <View style={{ position: "absolute", left: s.ball.x * sx - 4, top: s.ball.y * sy - 4, width: 8, height: 8, borderRadius: 4, backgroundColor: "#FDCB6E" }} />
+      <Text style={{ position: "absolute", left: 8, top: 6, color: "#fff", fontWeight: "800" }}>Score {s.score} · ❤ {s.lives}</Text>
+    </View>
+  );
+}
+
+function FlappyView({ s }: { s: FlappyState }) {
+  const sx = ARCADE_W / FLP_W, sy = ARCADE_H / FLP_H;
+  return (
+    <View style={[box, { backgroundColor: "#0d1b2a" }]}>
+      {s.pipes.map((p, i) => (
+        <React.Fragment key={i}>
+          <View style={{ position: "absolute", left: p.x * sx, top: 0, width: 40 * sx, height: (p.gapY - p.gapH / 2) * sy, backgroundColor: "#55EFC4" }} />
+          <View style={{ position: "absolute", left: p.x * sx, top: (p.gapY + p.gapH / 2) * sy, width: 40 * sx, height: (FLP_H - p.gapY - p.gapH / 2) * sy, backgroundColor: "#55EFC4" }} />
+        </React.Fragment>
+      ))}
+      <View style={{ position: "absolute", left: s.x * sx - 10, top: s.birdY * sy - 10, width: 20, height: 20, borderRadius: 10, backgroundColor: "#FDCB6E" }} />
+      <Text style={{ position: "absolute", left: 8, top: 6, color: "#fff", fontWeight: "800" }}>Score {s.score}</Text>
+    </View>
+  );
+}
+
+function DodgerView({ s }: { s: DodgerState }) {
+  const sx = ARCADE_W / DOD_W, sy = ARCADE_H / DOD_H;
+  return (
+    <View style={[box, { backgroundColor: "#1a0b1e" }]}>
+      {s.projectiles.map((p, i) => (
+        <View key={i} style={{ position: "absolute", left: p.x * sx - p.r, top: p.y * sy - p.r, width: p.r * 2, height: p.r * 2, borderRadius: p.r, backgroundColor: "#FF7675" }} />
+      ))}
+      <View style={{ position: "absolute", left: s.x * sx - 10, top: s.y * sy - 10, width: 20, height: 20, borderRadius: 10, backgroundColor: "#00CEC9" }} />
+      <Text style={{ position: "absolute", left: 8, top: 6, color: "#fff", fontWeight: "800" }}>Temps {s.time.toFixed(1)}s · {s.score}</Text>
+    </View>
+  );
+}
+
+function WhackView({ s }: { s: WhackState }) {
+  const cw = ARCADE_W / WHACK_COLS, ch = ARCADE_H / WHACK_ROWS;
+  const now = Date.now();
+  return (
+    <View style={[box, { backgroundColor: "#2d1e0f", flexDirection: "row", flexWrap: "wrap" }]}>
+      {s.holes.map((h, i) => (
+        <View key={i} style={{ width: cw, height: ch, borderWidth: 2, borderColor: "#1a120a", alignItems: "center", justifyContent: "center", backgroundColor: "#3d2a15" }}>
+          {h.up && now < h.until && <View style={{ width: cw * 0.5, height: cw * 0.5, borderRadius: cw * 0.25, backgroundColor: "#E17055" }} />}
+        </View>
+      ))}
+      <Text style={{ position: "absolute", left: 8, top: 6, color: "#fff", fontWeight: "800" }}>Score {s.score} · {Math.ceil(s.timeLeft)}s</Text>
+    </View>
+  );
+}
+
+function StackerView({ s }: { s: StackerState }) {
+  const cw = ARCADE_W / STK_COLS, ch = ARCADE_H / STK_ROWS;
+  return (
+    <View style={[box, { backgroundColor: "#0f0d1a" }]}>
+      {s.grid.map((row, y) =>
+        row.map((v, x) =>
+          v ? <View key={`${x}-${y}`} style={{ position: "absolute", left: x * cw, top: y * ch, width: cw - 1, height: ch - 1, backgroundColor: "#74B9FF" }} /> : null
+        )
+      )}
+      {s.piece && s.piece.shape.map((row, r) =>
+        row.map((v, c) =>
+          v ? <View key={`p-${r}-${c}`} style={{ position: "absolute", left: (s.piece!.x + c) * cw, top: (s.piece!.y + r) * ch, width: cw - 1, height: ch - 1, backgroundColor: "#FDCB6E" }} /> : null
+        )
+      )}
+      <Text style={{ position: "absolute", left: 8, top: 6, color: "#fff", fontWeight: "800" }}>Score {s.score}</Text>
     </View>
   );
 }
