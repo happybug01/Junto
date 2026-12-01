@@ -12,6 +12,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import androidx.core.content.ContextCompat
+import androidx.core.os.bundleOf
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 import kotlinx.coroutines.*
@@ -157,9 +158,9 @@ class ExpoJuntoWifiDirectModule : Module() {
     val job = scope.launch {
       try {
         val reader = BufferedReader(InputStreamReader(s.inputStream, Charsets.UTF_8))
-        var line: String?
-        while (isActive && run { line = reader.readLine(); line != null }) {
-          line?.let { if (it.isNotBlank()) emitMessage(it) }
+        while (isActive) {
+        val l = reader.readLine() ?: break
+        if (l.isNotBlank()) emitMessage(l)
         }
       } catch (_: Exception) {
         emitState("reconnecting", "Pair P2P perdu")

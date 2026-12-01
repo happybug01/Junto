@@ -38,9 +38,22 @@
     "plugins": [
       "expo-router",
       "expo-secure-store",
-      "./modules/bluetooth",
-      "./modules/wifidirect"
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "minSdkVersion": 28,
+            "compileSdkVersion": 36,
+            "targetSdkVersion": 36,
+            "buildToolsVersion": "36.1.0",
+            "kotlinVersion": "2.0.21"
+          }
+        }
+      ]
     ],
+    "autolinking": {
+      "searchPaths": ["./modules"]
+    },
     "extra": {
       "eas": {
         "projectId": "junto-local"

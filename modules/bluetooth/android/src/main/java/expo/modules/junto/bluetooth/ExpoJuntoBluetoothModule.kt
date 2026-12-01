@@ -13,9 +13,9 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import androidx.core.content.ContextCompat
+import androidx.core.os.bundleOf
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
-import expo.modules.kotlin.modules.AnyType
 import kotlinx.coroutines.*
 import java.io.BufferedReader
 import java.io.InputStreamReader
@@ -189,9 +189,9 @@ class ExpoJuntoBluetoothModule : Module() {
     val job = scope.launch {
       try {
         val reader = BufferedReader(InputStreamReader(socket.inputStream, Charsets.UTF_8))
-        var line: String?
-        while (isActive && run { line = reader.readLine(); line != null }) {
-          line?.let { if (it.isNotBlank()) emitMessage(it) }
+        while (isActive) {
+        val l = reader.readLine() ?: break
+        if (l.isNotBlank()) emitMessage(l)
         }
       } catch (e: Exception) {
         emitState("reconnecting", "Pair perdu: ${e.message}")
