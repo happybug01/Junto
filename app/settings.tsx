@@ -7,21 +7,26 @@ import { Appearance } from "../src/storage";
 import {
   checkForUpdate,
   downloadUpdate,
-  installApk,
+  installApkWithProgress,
   canInstallPackages,
   openInstallSettings,
   cleanupOldDownloads,
+  formatSpeed,
+  formatEta,
+  formatBytes,
   UpdateInfo,
+  DownloadStats,
+  InstallProgress,
 } from "../src/updates";
 
 type UpdateState =
   | { kind: "idle" }
   | { kind: "checking" }
   | { kind: "uptodate" }
+  | { kind: "done"; update: UpdateInfo; freedBytes: number }
   | { kind: "available"; update: UpdateInfo }
-  | { kind: "downloading"; update: UpdateInfo; percent: number }
-  | { kind: "ready"; fileUri: string; update: UpdateInfo }
-  | { kind: "installing" }
+  | { kind: "downloading"; update: UpdateInfo; stats: DownloadStats }
+  | { kind: "installing"; update: UpdateInfo; progress: InstallProgress }
   | { kind: "error"; message: string };
 
 /** Paramètres : profil, apparence Clair/Sombre/Système, diagnostic. */
@@ -52,24 +57,31 @@ export default function Settings() {
 
   const onDownloadAndInstall = async () => {
     if (upd.kind !== "available") return;
-    setUpd({ kind: "downloading", update: upd.update, percent: 0 });
+    const update = upd.update;
+    setUpd({ kind: "downloading", update, stats: { percent: 0, speedBytesPerSec: 0, etaSec: null } });
     try {
-      const fileUri = await downloadUpdate(upd.update, (percent) =>
-        setUpd({ kind: "downloading", update: upd.update, percent })
+      // 1. téléchargement avec % + vitesse + ETA
+      const fileUri = await downloadUpdate(update, (stats) =>
+        setUpd({ kind: "downloading", update, stats })
       );
-      setUpd({ kind: "ready", fileUri, update: upd.update });
-      // permission d'installation ?
+      // 2. permission d'installation ?
       if (!(await canInstallPackages())) {
         await openInstallSettings();
-        setUpd({ kind: "error", message: "Autorise Junto à installer des packages dans les réglages, puis relance l'installation." });
+        setUpd({ kind: "error", message: "Autorise Junto à installer des packages dans les réglages, puis relance." });
         return;
       }
-      setUpd({ kind: "installing" });
-      await installApk(fileUri);
-      // L'installation est lancée dans l'installateur système : on supprime
-      // l'APK téléchargé pour ne pas occuper d'espace inutilement.
-      await cleanupOldDownloads();
-      setUpd({ kind: "uptodate" });
+      // 3. installation avec pourcentage réel (PackageInstaller.Session côté natif)
+      setUpd({ kind: "installing", update, progress: { sessionId: 0, status: "writing", progress: 0, message: "Préparation…" } });
+      const unsubscribe = await installApkWithProgress(fileUri, (progress) => {
+        setUpd({ kind: "installing", update, progress });
+        if (progress.status === "success") {
+          // 4. nouvelle version installée : on supprime l'APK téléchargée
+          void cleanupOldDownloads().then((freed) => {
+            setUpd({ kind: "done", update, freedBytes: freed });
+          });
+        }
+      });
+      setTimeout(() => unsubscribe(), 120000); // sécurité : désabonnement après 2 min
     } catch (e) {
       setUpd({ kind: "error", message: String(e) });
     }
@@ -149,20 +161,43 @@ export default function Settings() {
         )}
         {upd.kind === "downloading" && (
           <View>
-            <Text style={[styles.p, { color: palette.text }]}>Téléchargement de {upd.update.tag}… {upd.percent}%</Text>
+            <Text style={[styles.p, { color: palette.text }]}>
+              Téléchargement de {upd.update.tag}… {upd.stats.percent} % · {formatSpeed(upd.stats.speedBytesPerSec)}
+              {upd.stats.etaSec !== null ? ` · ${formatEta(upd.stats.etaSec)}` : ""}
+            </Text>
             <View style={[styles.progressBar, { backgroundColor: palette.surfaceAlt }]}>
-              <View style={{ width: `${upd.percent}%`, height: 8, borderRadius: 4, backgroundColor: palette.primary }} />
+              <View style={{ width: `${upd.stats.percent}%`, height: 8, borderRadius: 4, backgroundColor: palette.primary }} />
             </View>
           </View>
         )}
-        {upd.kind === "ready" && (
-          <Text style={[styles.p, { color: palette.textMuted }]}>
-            APK téléchargée. Relance l'installation si l'installateur ne s'est pas ouvert.
-          </Text>
-        )}
         {upd.kind === "installing" && (
-          <Text style={[styles.p, { color: palette.text }]}>
-            Installateur ouvert… Après validation, l'ancienne APK téléchargée est supprimée automatiquement.
+          <View>
+            <Text style={[styles.p, { color: palette.text }]}>
+              {upd.progress.status === "writing"
+                ? `Préparation de l'installation… ${Math.round(upd.progress.progress * 100)} %`
+                : upd.progress.status === "success"
+                ? "✅ Installée !"
+                : upd.progress.status === "pending_user_action"
+                ? "Validation requise dans l'installateur système…"
+                : upd.progress.status.startsWith("failure") || upd.progress.status === "aborted" || upd.progress.status === "blocked"
+                ? `Échec de l'installation (${upd.progress.message || upd.progress.status})`
+                : `Installation de ${upd.update.tag}… ${Math.round(upd.progress.progress * 100)} %`}
+            </Text>
+            <View style={[styles.progressBar, { backgroundColor: palette.surfaceAlt }]}>
+              <View
+                style={{
+                  width: `${Math.round(upd.progress.progress * 100)}%`,
+                  height: 8,
+                  borderRadius: 4,
+                  backgroundColor: upd.progress.status === "success" ? palette.success : palette.accent,
+                }}
+              />
+            </View>
+          </View>
+        )}
+        {upd.kind === "done" && (
+          <Text style={[styles.p, { color: palette.success }]}>
+            ✅ {upd.update.tag} installée. Ancienne APK supprimée du stockage ({formatBytes(upd.freedBytes)} libérés).
           </Text>
         )}
         {upd.kind === "error" && (

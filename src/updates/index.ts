@@ -83,10 +83,51 @@ export async function checkForUpdate(
   return pickLatestUpdate(releases.filter((r) => Array.isArray(r.assets)), currentVersion);
 }
 
-/** Télécharge l'APK en reprenant si interrompu. Renvoie le chemin du fichier. */
+/** Stats de téléchargement calculées entre deux callbacks (pur, testable). */
+export interface DownloadStats {
+  percent: number;
+  speedBytesPerSec: number;
+  etaSec: number | null;
+}
+
+export function computeDownloadStats(
+  written: number,
+  total: number,
+  elapsedSec: number,
+  prevWritten: number,
+  prevElapsedSec: number
+): DownloadStats {
+  const percent = total > 0 ? Math.min(100, Math.round((written / total) * 100)) : 0;
+  const dBytes = written - prevWritten;
+  const dSec = Math.max(0.05, elapsedSec - prevElapsedSec);
+  const speed = dBytes / dSec;
+  const remaining = total - written;
+  const etaSec = speed > 1024 ? Math.round(remaining / speed) : null;
+  return { percent, speedBytesPerSec: Math.round(speed), etaSec };
+}
+
+export function formatSpeed(bytesPerSec: number): string {
+  if (bytesPerSec >= 1048576) return `${(bytesPerSec / 1048576).toFixed(1)} Mo/s`;
+  if (bytesPerSec >= 1024) return `${(bytesPerSec / 1024).toFixed(0)} Ko/s`;
+  return `${bytesPerSec} o/s`;
+}
+
+export function formatEta(sec: number | null): string {
+  if (sec === null) return "";
+  if (sec < 60) return `reste ~${sec} s`;
+  return `reste ~${Math.floor(sec / 60)} min ${sec % 60} s`;
+}
+
+export function formatBytes(n: number): string {
+  if (n >= 1048576) return `${(n / 1048576).toFixed(1)} Mo`;
+  if (n >= 1024) return `${(n / 1024).toFixed(0)} Ko`;
+  return `${n} o`;
+}
+
+/** Télécharge l'APK en reprenant si interrompu. Rapporte pourcentage + vitesse + ETA. */
 export async function downloadUpdate(
   update: UpdateInfo,
-  onProgress?: (percent: number) => void
+  onProgress?: (stats: DownloadStats) => void
 ): Promise<string> {
   await FileSystem.makeDirectoryAsync(UPDATES_DIR, { intermediates: true }).catch(() => {});
   const dest = `${UPDATES_DIR}junto-${update.version}.apk`;
@@ -97,11 +138,23 @@ export async function downloadUpdate(
       await FileSystem.deleteAsync(`${UPDATES_DIR}${f}`, { idempotent: true }).catch(() => {});
     }
   }
+  const start = Date.now();
+  let prevWritten = 0;
+  let prevElapsed = 0;
+  const total = update.size > 0 ? update.size : 0;
   const resumable = FileSystem.createDownloadResumable(
     update.apkUrl,
     dest,
     {},
-    (p) => onProgress?.(Math.round((p.totalBytesWritten / (p.totalBytesExpectedToWrite || update.size)) * 100))
+    (p) => {
+      const elapsed = (Date.now() - start) / 1000;
+      const written = p.totalBytesWritten;
+      const expected = p.totalBytesExpectedToWrite || total;
+      const stats = computeDownloadStats(written, expected, elapsed, prevWritten, prevElapsed);
+      prevWritten = written;
+      prevElapsed = elapsed;
+      onProgress?.(stats);
+    }
   );
   const result = await resumable.downloadAsync();
   if (!result || !result.uri) throw new Error("Téléchargement interrompu");
@@ -114,6 +167,35 @@ export async function installApk(fileUri: string): Promise<boolean> {
   if (!mod) throw new Error("Module natif installateur indisponible (build native requise)");
   const path = fileUri.replace(/^file:\/\//, "");
   return (await mod.installApk(path)) as boolean;
+}
+
+export interface InstallProgress {
+  sessionId: number;
+  status: string;
+  progress: number; // 0..1
+  message: string;
+}
+
+/**
+ * Installation avec pourcentage réel (PackageInstaller.Session côté natif).
+ * onProgress reçoit { status: "writing" | "installing" | "pending_user_action" | "success" | "failure"..., progress }.
+ * Renvoie une fonction de désabonnement.
+ */
+export async function installApkWithProgress(
+  fileUri: string,
+  onProgress: (p: InstallProgress) => void
+): Promise<() => void> {
+  const core = require("expo-modules-core");
+  const mod = core.requireNativeModule("ExpoJuntoApkInstaller");
+  if (!mod) throw new Error("Module natif installateur indisponible (build native requise)");
+  const sub = mod.addListener("onInstallProgress", (e: InstallProgress) => {
+    const status = e.status === "writing" || e.status === "installing" ? e.status : e.status;
+    onProgress({ ...e, status });
+  });
+  const path = fileUri.replace(/^file:\/\//, "");
+  // le natif rapporte d'abord "writing" (copie) puis le statut système ; on mappe en "installing"
+  void mod.installApkWithProgress(path).catch((e: Error) => onProgress({ sessionId: -1, status: "failure", progress: 0, message: String(e) }));
+  return () => sub.remove();
 }
 
 export async function canInstallPackages(): Promise<boolean> {
