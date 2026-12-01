@@ -89,57 +89,24 @@ export default function Settings() {
 
   return (
     <ScrollView style={[styles.container, { backgroundColor: palette.bg }]} contentContainerStyle={{ padding: 20 }}>
-      <Text style={[styles.h, { color: palette.text }]}>Profil</Text>
+<Text style={[styles.h, { color: palette.text, marginTop: 24 }]}>Mise à jour de l'application</Text>
       <View style={[styles.box, { backgroundColor: palette.surface, borderColor: palette.border }]}>
-        <Text style={{ fontSize: 34 }}>{profile?.avatar ?? "😀"}</Text>
-        <TextInput
-          value={name}
-          onChangeText={setName}
-          onEndEditing={() => profile && setProfile({ ...profile, name: name.trim() || profile.name })}
-          placeholder="Nom d'affichage"
-          placeholderTextColor={palette.textMuted}
-          style={[styles.input, { color: palette.text, borderColor: palette.border }]}
-        />
-        <Text style={[styles.p, { color: palette.textMuted }]}>
-          Niveau {profile?.level ?? 1} · {profile?.xp ?? 0} XP — profil 100 % local, aucune fausse identité de compte.
-        </Text>
-        <Pressable
-          style={[styles.btn, { backgroundColor: palette.surfaceAlt }]}
-          onPress={() => setProfile(newProfile(name))}
-        >
-          <Text style={{ color: palette.text, fontWeight: "700" }}>Nouveau profil aléatoire</Text>
-        </Pressable>
-      </View>
-
-      <Text style={[styles.h, { color: palette.text, marginTop: 24 }]}>Apparence</Text>
-      <View style={styles.row}>
-        {options.map((o) => (
-          <Pressable
-            key={o.v}
-            onPress={() => setAppearance(o.v)}
-            style={[
-              styles.opt,
-              {
-                backgroundColor: appearance === o.v ? palette.primary : palette.surface,
-                borderColor: palette.border,
-              },
-            ]}
-          >
-            <Text style={{ color: appearance === o.v ? palette.primaryText : palette.text, fontWeight: "700" }}>
-              {o.label}
-            </Text>
-          </Pressable>
-        ))}
-      </View>
-
-      <Text style={[styles.h, { color: palette.text, marginTop: 24 }]}>Mise à jour de l'application</Text>
-      <View style={[styles.box, { backgroundColor: palette.surface, borderColor: palette.border }]}>
-        <Text style={[styles.p, { color: palette.text }]}>Version installée : {currentVersion}</Text>
-        {upd.kind === "idle" && (
-          <Pressable style={[styles.btn, { backgroundColor: palette.primary }]} onPress={onCheck}>
-            <Text style={[styles.btnText, { color: palette.primaryText }]}>Rechercher une mise à jour</Text>
-          </Pressable>
-        )}
+        <View style={styles.updateRow}>
+          <View>
+            <Text style={[styles.p, { color: palette.textMuted, fontSize: 12, textTransform: "uppercase", letterSpacing: 1 }]}>Version actuelle</Text>
+            <Text style={[styles.p, { color: palette.text, fontSize: 20, fontWeight: "800" }]}>{currentVersion}</Text>
+          </View>
+          {upd.kind === "idle" && (
+            <Pressable style={[styles.btn, styles.updateBtn, { backgroundColor: palette.primary }]} onPress={onCheck}>
+              <Text style={[styles.btnText, { color: palette.primaryText }]}>🔄 Mise à jour</Text>
+            </Pressable>
+          )}
+          {upd.kind !== "idle" && upd.kind !== "available" && upd.kind !== "downloading" && upd.kind !== "installing" && upd.kind !== "done" && (
+            <Pressable style={[styles.btn, styles.updateBtn, { backgroundColor: palette.surfaceAlt }]} onPress={onCheck}>
+              <Text style={[styles.btnText, { color: palette.text }]}>🔄</Text>
+            </Pressable>
+          )}
+        </View>
         {upd.kind === "checking" && (
           <View style={styles.rowCenter}>
             <ActivityIndicator color={palette.primary} />
@@ -210,6 +177,51 @@ export default function Settings() {
         )}
       </View>
 
+      
+
+      <Text style={[styles.h, { color: palette.text }]}>Profil</Text>
+      <View style={[styles.box, { backgroundColor: palette.surface, borderColor: palette.border }]}>
+        <Text style={{ fontSize: 34 }}>{profile?.avatar ?? "😀"}</Text>
+        <TextInput
+          value={name}
+          onChangeText={setName}
+          onEndEditing={() => profile && setProfile({ ...profile, name: name.trim() || profile.name })}
+          placeholder="Nom d'affichage"
+          placeholderTextColor={palette.textMuted}
+          style={[styles.input, { color: palette.text, borderColor: palette.border }]}
+        />
+        <Text style={[styles.p, { color: palette.textMuted }]}>
+          Niveau {profile?.level ?? 1} · {profile?.xp ?? 0} XP — profil 100 % local, aucune fausse identité de compte.
+        </Text>
+        <Pressable
+          style={[styles.btn, { backgroundColor: palette.surfaceAlt }]}
+          onPress={() => setProfile(newProfile(name))}
+        >
+          <Text style={{ color: palette.text, fontWeight: "700" }}>Nouveau profil aléatoire</Text>
+        </Pressable>
+      </View>
+
+      <Text style={[styles.h, { color: palette.text, marginTop: 24 }]}>Apparence</Text>
+      <View style={styles.row}>
+        {options.map((o) => (
+          <Pressable
+            key={o.v}
+            onPress={() => setAppearance(o.v)}
+            style={[
+              styles.opt,
+              {
+                backgroundColor: appearance === o.v ? palette.primary : palette.surface,
+                borderColor: palette.border,
+              },
+            ]}
+          >
+            <Text style={{ color: appearance === o.v ? palette.primaryText : palette.text, fontWeight: "700" }}>
+              {o.label}
+            </Text>
+          </Pressable>
+        ))}
+      </View>
+
       <Text style={[styles.h, { color: palette.text, marginTop: 24 }]}>Diagnostic de connexion</Text>
       <View style={[styles.box, { backgroundColor: palette.surface, borderColor: palette.border }]}>
         <Text style={[styles.p, { color: palette.text }]}>Internet : séparé du Bluetooth et du Wi-Fi local.</Text>
@@ -234,5 +246,7 @@ const styles = StyleSheet.create({
   btn: { borderRadius: 12, paddingVertical: 12, alignItems: "center", marginTop: 12 },
   btnText: { fontWeight: "700" },
   rowCenter: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: 10 },
+  updateRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  updateBtn: { marginTop: 0, paddingHorizontal: 18, paddingVertical: 12 },
   progressBar: { height: 8, borderRadius: 4, marginTop: 8, overflow: "hidden" },
 });
