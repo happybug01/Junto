@@ -17,6 +17,7 @@ import {
   replaceWithBot,
 } from "../game-engine/engine";
 import { GameDefinition } from "../game-engine/types";
+import { GameSessionLike } from "./types";
 
 export interface SoloOptions {
   game: GameDefinition;
@@ -25,7 +26,7 @@ export interface SoloOptions {
   difficulty: number; // 1..10
 }
 
-export class SoloSession {
+export class SoloSession implements GameSessionLike {
   state: GameState;
   private game: GameDefinition;
   private rng = mulberry32((Math.random() * 2147483647) | 0);

@@ -255,11 +255,12 @@ export const exquisiteCorpse: GameDefinition = {
   roundDurationSec: 30,
   createRound(state, roundNumber, rng) {
     const players = state.players;
+    const order = shuffle(players.map((p) => p.id), rng);
     return {
       roundNumber,
       phase: "write",
-      currentPlayerId: players[0]?.id,
-      data: { totalRounds: 6, sentence: [] as string[], order: shuffle(players.map((p) => p.id), rng), idx: 0 },
+      currentPlayerId: order[0],
+      data: { totalRounds: 6, sentence: [] as string[], order, idx: 0 },
       startedAt: Date.now(),
       endsAt: Date.now() + 30_000,
     };

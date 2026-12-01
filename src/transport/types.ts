@@ -9,6 +9,7 @@ export const PROTOCOL_VERSION = 1;
 export type TransportKind = "offline" | "internet" | "bluetooth" | "wifidirect";
 
 export type MessageType =
+  | "create" // création d'un salon (renvoie un code)
   | "hello" // handshake : version + profil
   | "welcome" // réponse du serveur/hôte : id de siège + état canonique
   | "join" // demande d'adhésion à un salon

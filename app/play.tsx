@@ -4,6 +4,9 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { useTheme } from "../src/theme";
 import { getGame } from "../src/games/catalog";
 import { SoloSession } from "../src/session/soloSession";
+import { RoomGameSession } from "../src/session/roomGameSession";
+import { GameSessionLike } from "../src/session/types";
+import { useOnline } from "../src/session/sessionStore";
 import { Player } from "../src/game-engine/types";
 import { REACTIONS } from "../src/transport/types";
 
@@ -25,6 +28,7 @@ export default function Play() {
   }>();
   const game = getGame(params.gameId);
 
+  const { session: online, room } = useOnline();
   const session = useMemo(() => {
     const self: Player = {
       id: params.pid || "local",
@@ -33,6 +37,17 @@ export default function Play() {
       role: "human",
       connected: true,
     };
+    if (params.mode === "room" && online && room && room.players.length > 0) {
+      return new RoomGameSession(
+        game,
+        room.players.map((p) => ({ ...p, role: p.role ?? "human", connected: p.connected ?? true })),
+        self.id,
+        (type, payload) => {
+          if (type === "action") online.sendAction(payload["action"]);
+          else online.sendSnapshot(String(payload["state"]));
+        }
+      );
+    }
     return new SoloSession({
       game,
       self,
@@ -40,7 +55,7 @@ export default function Play() {
       difficulty: Math.max(1, Math.min(10, parseInt(params.difficulty ?? "5", 10))),
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [params.gameId]);
+  }, [params.gameId, params.mode]);
 
   const [, setTick] = useState(0);
   const [text, setText] = useState("");
