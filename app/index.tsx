@@ -5,6 +5,7 @@ import { useTheme } from "../src/theme";
 import { useProfile } from "../src/profile/store";
 
 const MODES = [
+  { route: "/catalog?cat=arcade", icon: "🕹️", title: "Arcade 2D/3D", desc: "Pong, Snake, Bomber, Runner 3D — vrais jeux temps réel." },
   { route: "/solo", icon: "🤖", title: "Solo", desc: "Contre des bots, difficulté 1 à 10, hors ligne." },
   { route: "/online", icon: "🌐", title: "Amis par Internet", desc: "Salon avec code d'invitation, chat et parties en ligne." },
   { route: "/bluetooth", icon: "📶", title: "Bluetooth direct", desc: "Joue à proximité, sans Internet (RFCOMM natif)." },

@@ -1,0 +1,170 @@
+/**
+ * Rendu des jeux arcade avec des primitives React Native (View) :
+ * zéro dépendance native lourde, fiable en APK, coordonnées logiques
+ * projetées à l'échelle. Le runner 3D utilise une vraie projection
+ * perspective (caméra fixe) rendue en 2D.
+ */
+import React from "react";
+import { View, Text, StyleSheet } from "react-native";
+import type { ArcadeState, PongState, SnakeState, BomberState, Runner3DState } from "./logic";
+import { PONG_W, PONG_H, SNAKE_COLS, SNAKE_ROWS, BOMB_COLS, BOMB_ROWS } from "./logic";
+
+export const ARCADE_W = 360;
+export const ARCADE_H = 260;
+
+export function ArcadeView({ state }: { state: ArcadeState }) {
+  switch (state.kind) {
+    case "pong": return <PongView s={state} />;
+    case "snake": return <SnakeView s={state} />;
+    case "bomber": return <BomberView s={state} />;
+    case "runner3d": return <Runner3DView s={state} />;
+  }
+}
+
+const box = StyleSheet.absoluteFillObject;
+
+function PongView({ s }: { s: PongState }) {
+  const sx = ARCADE_W / PONG_W, sy = ARCADE_H / PONG_H;
+  const ids = Object.keys(s.paddles);
+  return (
+    <View style={[box, { backgroundColor: "#14121F" }]}>
+      <View style={{ position: "absolute", left: ARCADE_W / 2 - 1, top: 0, width: 2, height: ARCADE_H, backgroundColor: "#3a3560" }} />
+      {ids.map((id) => {
+        const p = s.paddles[id];
+        return (
+          <View
+            key={id}
+            style={{
+              position: "absolute",
+              left: p.x * sx,
+              top: p.y * sy,
+              width: Math.max(4, p.w * sx),
+              height: p.h * sy,
+              backgroundColor: id === ids[0] ? "#00CEC9" : "#FF7675",
+              borderRadius: 3,
+            }}
+          />
+        );
+      })}
+      <View
+        style={{
+          position: "absolute",
+          left: s.ball.x * sx - 5,
+          top: s.ball.y * sy - 5,
+          width: 10,
+          height: 10,
+          borderRadius: 5,
+          backgroundColor: "#FDCB6E",
+        }}
+      />
+      <Text style={{ position: "absolute", left: ARCADE_W / 2 - 30, top: 6, color: "#fff", fontWeight: "800" }}>
+        {s.scores[ids[0]] ?? 0} : {s.scores[ids[1]] ?? 0}
+      </Text>
+    </View>
+  );
+}
+
+function SnakeView({ s }: { s: SnakeState }) {
+  const cw = ARCADE_W / s.cols, ch = ARCADE_H / s.rows;
+  return (
+    <View style={[box, { backgroundColor: "#0f0d1a" }]}>
+      {s.food.map((f, i) => (
+        <View key={i} style={{ position: "absolute", left: f.x * cw + cw * 0.25, top: f.y * ch + ch * 0.25, width: cw * 0.5, height: ch * 0.5, borderRadius: cw * 0.25, backgroundColor: "#E17055" }} />
+      ))}
+      {Object.entries(s.snakes).map(([id, sn], idx) =>
+        sn.body.map((seg, i) => (
+          <View
+            key={`${id}-${i}`}
+            style={{
+              position: "absolute",
+              left: seg.x * cw,
+              top: seg.y * ch,
+              width: cw,
+              height: ch,
+              backgroundColor: sn.alive ? (i === 0 ? "#00B894" : "#55EFC4") : "#444",
+            }}
+          />
+        ))
+      )}
+    </View>
+  );
+}
+
+function BomberView({ s }: { s: BomberState }) {
+  const cw = ARCADE_W / BOMB_COLS, ch = ARCADE_H / BOMB_ROWS;
+  return (
+    <View style={[box, { backgroundColor: "#1e1a2e" }]}>
+      {s.grid.map((row, y) =>
+        row.map((c, x) =>
+          c === 0 ? null : (
+            <View
+              key={`${x}-${y}`}
+              style={{
+                position: "absolute",
+                left: x * cw,
+                top: y * ch,
+                width: cw,
+                height: ch,
+                backgroundColor: c === 1 ? "#4a4468" : "#8B6F47",
+                margin: c === 2 ? 2 : 0,
+              }}
+            />
+          )
+        )
+      )}
+      {s.powerups.map((p, i) => (
+        <View key={i} style={{ position: "absolute", left: (p.x + 0.2) * cw, top: (p.y + 0.2) * ch, width: cw * 0.6, height: ch * 0.6, borderRadius: cw * 0.3, backgroundColor: p.kind === "range" ? "#FDCB6E" : "#74B9FF" }} />
+      ))}
+      {s.bombs.map((b, i) => (
+        <View key={i} style={{ position: "absolute", left: (b.x + 0.15) * cw, top: (b.y + 0.15) * ch, width: cw * 0.7, height: ch * 0.7, borderRadius: cw * 0.35, backgroundColor: "#2d3436" }} />
+      ))}
+      {s.explosions.map((e, i) => (
+        <View key={i} style={{ position: "absolute", left: e.x * cw, top: e.y * ch, width: cw, height: ch, backgroundColor: "#E17055" }} />
+      ))}
+      {Object.entries(s.players).map(([id, p], idx) =>
+        p.alive ? (
+          <View key={id} style={{ position: "absolute", left: (p.x + 0.1) * cw, top: (p.y + 0.1) * ch, width: cw * 0.8, height: ch * 0.8, borderRadius: cw * 0.4, backgroundColor: idx === 0 ? "#00CEC9" : "#FF7675" }} />
+        ) : null
+      )}
+    </View>
+  );
+}
+
+/** Runner 3D : projection perspective (fov / distance), caméra sur le joueur. */
+function Runner3DView({ s }: { s: Runner3DState }) {
+  const horizon = ARCADE_H * 0.35;
+  const fov = 220;
+  const proj = (lane: number, z: number) => {
+    const dz = Math.max(20, z - s.z);
+    const scale = Math.min(3, fov / dz);
+    return { x: ARCADE_W / 2 + lane * 70 * scale, y: horizon + (ARCADE_H - horizon) * Math.min(1, scale * 0.9), size: Math.min(90, 34 * scale) };
+  };
+  const p = proj(s.lane, s.z + 10);
+  const lines = [-1.5, -0.5, 0.5, 1.5].map((lane) => ({ far: proj(lane, s.z + 500), near: proj(lane, s.z + 8) }));
+  return (
+    <View style={[box, { backgroundColor: "#0b0a14" }]}>
+      <View style={{ position: "absolute", left: 0, top: horizon, width: ARCADE_W, height: ARCADE_H - horizon, backgroundColor: "#191627" }} />
+      {lines.map((l, i) => (
+        <View
+          key={i}
+          style={{
+            position: "absolute",
+            left: Math.min(l.far.x, l.near.x),
+            top: l.far.y,
+            width: Math.max(1, Math.abs(l.near.x - l.far.x)),
+            height: Math.max(1, l.near.y - l.far.y),
+            backgroundColor: "#3a3560",
+            transform: [{ skewX: "0deg" }],
+            opacity: 0.9,
+          }}
+        />
+      ))}
+      {s.obstacles.map((o, i) => {
+        const q = proj(o.lane, o.z);
+        return <View key={i} style={{ position: "absolute", left: q.x - q.size / 2, top: q.y - q.size / 2, width: q.size, height: q.size, backgroundColor: "#FF7675", borderRadius: 4 }} />;
+      })}
+      <View style={{ position: "absolute", left: p.x - 16, top: p.y - 16, width: 32, height: 32, backgroundColor: "#00CEC9", borderRadius: 6 }} />
+      <Text style={{ position: "absolute", left: 10, top: 6, color: "#fff", fontWeight: "800" }}>Score : {s.score}</Text>
+    </View>
+  );
+}

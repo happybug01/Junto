@@ -27,7 +27,8 @@ export type GameCategory =
   | "logic"
   | "words"
   | "memory"
-  | "reflex";
+  | "reflex"
+  | "arcade";
 
 export type GameInputType =
   | "choice" // choix multiple (QCM)

@@ -27,9 +27,15 @@ export default function GameDetail() {
 
       <Pressable
         style={[styles.btn, { backgroundColor: palette.primary }]}
-        onPress={() => router.push({ pathname: "/solo", params: { gameId: game.id } })}
+        onPress={() =>
+          game.category === ("arcade" as never)
+            ? router.push(`/arcade/${game.id}`)
+            : router.push({ pathname: "/solo", params: { gameId: game.id } })
+        }
       >
-        <Text style={[styles.btnText, { color: palette.primaryText }]}>Jouer en solo contre des bots</Text>
+        <Text style={[styles.btnText, { color: palette.primaryText }]}>
+          {game.category === ("arcade" as never) ? "Jouer maintenant (arcade temps réel)" : "Jouer en solo contre des bots"}
+        </Text>
       </Pressable>
       <Pressable
         style={[styles.btn, styles.btnAlt, { borderColor: palette.primary }]}

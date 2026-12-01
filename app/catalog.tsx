@@ -1,16 +1,18 @@
 import React, { useState } from "react";
 import { View, Text, Pressable, StyleSheet, ScrollView, FlatList } from "react-native";
-import { useRouter } from "expo-router";
+import { useRouter, useLocalSearchParams } from "expo-router";
 import { useTheme } from "../src/theme";
 import { CATALOG, CATEGORY_LABELS, listGames } from "../src/games/catalog";
 import { GameCategory } from "../src/game-engine/types";
 
-const CATS: (GameCategory | "all")[] = ["all", "social", "quiz", "logic", "words", "memory", "reflex"];
+const CATS: (GameCategory | "all")[] = ["all", "arcade", "social", "quiz", "logic", "words", "memory", "reflex"];
 
 export default function Catalog() {
   const router = useRouter();
   const { palette } = useTheme();
-  const [cat, setCat] = useState<GameCategory | "all">("all");
+  const params = useLocalSearchParams<{ cat?: string }>();
+  const initial = params.cat === "arcade" ? "arcade" : "all";
+  const [cat, setCat] = useState<GameCategory | "all">(initial as GameCategory | "all");
   const games = listGames(cat === "all" ? undefined : cat);
 
   return (

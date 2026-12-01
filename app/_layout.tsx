@@ -19,6 +19,7 @@ function RootStack() {
         <Stack.Screen name="index" options={{ title: "Junto", headerShown: false }} />
         <Stack.Screen name="catalog" options={{ title: "Catalogue" }} />
         <Stack.Screen name="game/[id]" options={{ title: "Jeu" }} />
+        <Stack.Screen name="arcade/[id]" options={{ title: "Arcade" }} />
         <Stack.Screen name="solo" options={{ title: "Solo" }} />
         <Stack.Screen name="play" options={{ title: "Partie" }} />
         <Stack.Screen name="online" options={{ title: "Amis par Internet" }} />

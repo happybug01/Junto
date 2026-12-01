@@ -8,7 +8,7 @@ par Internet, ou à proximité en **Bluetooth direct** / **Wi-Fi Direct** — et
 - [Stack](#stack)
 - [Compatibilité Android](#compatibilité-android)
 - [Modes de jeu](#modes-de-jeu)
-- [Catalogue : 50 jeux](#catalogue--50-jeux)
+- [Catalogue : 54 jeux](#catalogue--50-jeux)
 - [Architecture](#architecture)
 - [Démarrage](#démarrage)
 - [Tests](#tests)
@@ -39,9 +39,9 @@ Les chemins de permissions sont séparés par version : localisation requise pou
 4. **Wi-Fi Direct** — API Android P2P, groupe confirmé (adresse + rôle) puis handshake avant « connecté ».
 5. **Hors ligne** — le solo reste pleinement jouable sans aucune connexion.
 
-## Catalogue : 50 jeux
+## Catalogue : 54 jeux
 
-Répartition : **7 sociaux · 12 quiz · 11 logique · 7 mémoire · 10 mots · 3 réflexes**.
+Répartition : **4 arcade 2D/3D temps réel · 7 sociaux · 12 quiz · 11 logique · 10 mots · 7 mémoire · 3 réflexes**.
 Chaque jeu a des règles, des entrées joueur, une validation, une progression de manche et une condition de fin.
 Voir `src/games/catalog/` et les banques de contenu dans `src/games/data/`.
 
@@ -51,7 +51,7 @@ Voir `src/games/catalog/` et les banques de contenu dans `src/games/data/`.
 app/                  écrans Expo Router (accueil, catalogue, solo, salons, BT, Wi-Fi Direct, réglages, partie)
 src/
   game-engine/        moteur pur : état, actions idempotentes, tours, scores, bots, reprise (types.ts, engine.ts)
-  games/              catalogue de 50 jeux (déclaratif) + banques de contenu
+  games/              catalogue de 54 jeux (déclaratif) + banques de contenu
   transport/          protocole versionné commun + adaptateurs (internet, bluetooth, wifidirect, offline) + lobby
   session/            session solo (bots cadencés ≥ 6 s)
   storage/            AsyncStorage (préfs) + SecureStore (jetons de siège, jamais logués)
@@ -76,7 +76,7 @@ npm run server       # backend des salons Internet (ws://localhost:8787)
 ## Tests
 
 ```bash
-npm test             # moteur de jeu + catalogue (50 jeux validés, idempotence, bots, reprise, snapshots)
+npm test             # moteur de jeu + catalogue (54 jeux validés, idempotence, bots, reprise, snapshots)
 ```
 
 ## Build native (APK)
@@ -92,5 +92,5 @@ Ne jamais annoncer « Bluetooth fonctionne » sur la base d'Expo Go, d'un aperç
 
 ## Honnêteté des revendications
 
-- ✅ Vérifié ici : moteur de jeu (12 tests Jest), catalogue de 50 jeux validé, idempotence des actions, remplacement par bot + reprise par `seatToken`, sérialisation des snapshots.
+- ✅ Vérifié ici : moteur de jeu (12 tests Jest), catalogue de 54 jeux validé, idempotence des actions, remplacement par bot + reprise par `seatToken`, sérialisation des snapshots.
 - ⚠️ À vérifier sur vrais appareils : découverte Bluetooth/Wi-Fi Direct, handshake, échange de chat/actions, déconnexion/reprise — au minimum **deux appareils**, un sous **Android 9 (API 28)** et un sous **Android 16 (API 36)**, via une APK native.

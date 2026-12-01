@@ -6,8 +6,10 @@ import { LOGIC_GAMES } from "./logic";
 import { WORDS_GAMES } from "./words";
 import { MEMORY_GAMES } from "./memory";
 import { REFLEX_GAMES } from "./reflex";
+import { ARCADE_GAMES } from "../arcade";
 
 export const CATALOG: GameDefinition[] = [
+  ...ARCADE_GAMES, // 4 (vrais jeux 2D/3D temps réel)
   ...SOCIAL_GAMES, // 7
   ...QUIZ_GAMES, // 12
   ...LOGIC_GAMES, // 11
@@ -29,6 +31,7 @@ export function listGames(category?: GameCategory): GameDefinition[] {
 }
 
 export const CATEGORY_LABELS: Record<GameCategory, string> = {
+  arcade: "🕹️ Arcade 2D/3D",
   social: "Jeux sociaux",
   quiz: "Quiz & culture",
   logic: "Logique & puzzles",
