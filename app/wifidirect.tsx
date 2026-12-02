@@ -1,46 +1,91 @@
 import React, { useState } from "react";
-import { View, Text, Pressable, StyleSheet, ScrollView } from "react-native";
+import { View, Text, Pressable, StyleSheet, ScrollView, FlatList, ActivityIndicator, Alert } from "react-native";
+import { useRouter } from "expo-router";
 import { useTheme } from "../src/theme";
+import { useProfile } from "../src/profile/store";
+import { useLocal } from "../src/session/localStore";
 
-/**
- * Wi-Fi Direct : découverte de pairs via l'API Android P2P, puis groupe P2P
- * confirmé (adresse + rôle) avant d'afficher « connecté ». Natif uniquement.
- */
+/** Wi-Fi Direct RÉEL : API Android P2P — découverte de pairs, connexion de groupe, puis salon local. */
 export default function WifiDirectScreen() {
+  const router = useRouter();
   const { palette } = useTheme();
-  const [state, setState] = useState("idle");
-  const [detail, setDetail] = useState("");
+  const profile = useProfile((s) => s.profile);
+  const { connect, discover, connectTo, state, detail, peers, lastError, kind } = useLocal();
+  const [busy, setBusy] = useState(false);
 
-  const scan = () => {
-    setState("discovering");
-    setDetail(
-      "Découverte de pairs Wi-Fi Direct lancée. États gérés : BUSY, P2P_UNSUPPORTED, permission refusée, " +
-        "localisation/Wi-Fi éteint, annulation. Un pair découvert ≠ connecté : le groupe P2P et le " +
-        "handshake doivent réussir d'abord."
-    );
+  const doConnect = async () => {
+    if (!profile) return;
+    setBusy(true);
+    await connect("wifidirect", { id: profile.id, name: profile.name });
+    setBusy(false);
   };
+
+  const doDiscover = async () => {
+    setBusy(true);
+    await discover();
+    setBusy(false);
+  };
+
+  const connected = state === "connected" || state === "playing";
 
   return (
     <ScrollView style={[styles.container, { backgroundColor: palette.bg }]} contentContainerStyle={{ padding: 20 }}>
-      <Text style={[styles.h, { color: palette.text }]}>Wi-Fi Direct</Text>
+      <Text style={[styles.h, { color: palette.text }]}>📡 Wi-Fi Direct</Text>
       <Text style={[styles.p, { color: palette.textMuted }]}>
-        Connexion locale haut débit entre téléphones proches, sans box Internet. Le propriétaire du
-        groupe P2P devient l'hôte de la partie.
+        Vrai P2P Android (WifiP2pManager) : découverte de pairs, groupe confirmé (adresse + rôle), handshake avant « connecté ».
       </Text>
 
       <View style={[styles.stateBox, { backgroundColor: palette.surface, borderColor: palette.border }]}>
         <Text style={[styles.stateLabel, { color: palette.textMuted }]}>État du transport</Text>
-        <Text style={[styles.state, { color: palette.text }]}>{state}</Text>
+        <Text style={[styles.state, { color: palette.text }]}>{kind ? `${kind} — ${state}` : "idle"}</Text>
         {detail ? <Text style={[styles.detail, { color: palette.textMuted }]}>{detail}</Text> : null}
+        {lastError ? <Text style={[styles.detail, { color: palette.danger }]}>{lastError}</Text> : null}
       </View>
 
-      <Pressable style={[styles.btn, { backgroundColor: palette.primary }]} onPress={scan}>
-        <Text style={[styles.btnText, { color: palette.primaryText }]}>Découvrir des appareils</Text>
-      </Pressable>
+      {kind === null && (
+        <Pressable style={[styles.btn, { backgroundColor: palette.primary }]} onPress={doConnect} disabled={busy}>
+          <Text style={[styles.btnText, { color: palette.primaryText }]}>{busy ? "Activation…" : "Activer le Wi-Fi Direct"}</Text>
+        </Pressable>
+      )}
+
+      {kind === "wifidirect" && !connected && (
+        <>
+          <Pressable style={[styles.btn, styles.alt, { borderColor: palette.primary }]} onPress={doDiscover} disabled={busy}>
+            <Text style={[styles.btnText, { color: palette.primary }]}>
+              {busy ? "Découverte…" : "🔍 Découvrir des appareils"}
+            </Text>
+          </Pressable>
+          {busy && state === "discovering" && <ActivityIndicator color={palette.primary} style={{ marginTop: 10 }} />}
+          <FlatList
+            data={peers}
+            keyExtractor={(p) => p.address}
+            style={{ marginTop: 12 }}
+            renderItem={({ item }) => (
+              <Pressable
+                style={[styles.peer, { backgroundColor: palette.surface, borderColor: palette.border }]}
+                onPress={() =>
+                  Alert.alert("Se connecter", `Former un groupe P2P avec ${item.name} ?`, [
+                    { text: "Annuler", style: "cancel" },
+                    { text: "Connecter", onPress: () => void connectTo(item.address) },
+                  ])
+                }
+              >
+                <Text style={{ color: palette.text, fontWeight: "600" }}>{item.name}</Text>
+                <Text style={{ color: palette.textMuted, fontSize: 11 }}>{item.address}</Text>
+              </Pressable>
+            )}
+          />
+        </>
+      )}
+
+      {connected && (
+        <Pressable style={[styles.btn, { backgroundColor: palette.success }]} onPress={() => router.push("/local")}>
+          <Text style={[styles.btnText, { color: "#fff" }]}>✅ Ouvrir le salon local</Text>
+        </Pressable>
+      )}
 
       <Text style={[styles.note, { color: palette.textMuted }]}>
-        ⚠️ Valable uniquement en build native (APK) avec le module Wi-Fi Direct compilé. Nécessite la
-        permission NEARBY_WIFI_DEVICES (Android 13+) et la localisation active.
+        ⚠️ APK native requise. Le propriétaire du groupe devient l'hôte. Nécessite NEARBY_WIFI_DEVICES (Android 13+) + localisation active.
       </Text>
     </ScrollView>
   );
@@ -51,10 +96,12 @@ const styles = StyleSheet.create({
   h: { fontSize: 22, fontWeight: "800" },
   p: { fontSize: 14, lineHeight: 20, marginTop: 10 },
   stateBox: { borderWidth: 1, borderRadius: 14, padding: 14, marginTop: 18 },
-  stateLabel: { fontSize: 12, textTransform: "uppercase", letterSpacing: 1 },
-  state: { fontSize: 18, fontWeight: "700", marginTop: 4 },
+  stateLabel: { fontSize: 11, textTransform: "uppercase", letterSpacing: 1 },
+  state: { fontSize: 17, fontWeight: "700", marginTop: 4 },
   detail: { fontSize: 13, marginTop: 6, lineHeight: 18 },
   btn: { borderRadius: 12, paddingVertical: 14, alignItems: "center", marginTop: 14 },
+  alt: { borderWidth: 2, backgroundColor: "transparent" },
   btnText: { fontWeight: "700" },
+  peer: { borderWidth: 1, borderRadius: 12, padding: 14, marginBottom: 8 },
   note: { marginTop: 20, fontSize: 12, lineHeight: 18 },
 });

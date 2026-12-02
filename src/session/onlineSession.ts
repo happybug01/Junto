@@ -29,13 +29,15 @@ const DEFAULT_URL =
   "ws://localhost:8787";
 
 export class OnlineSession {
-  readonly transport = new InternetTransport(DEFAULT_URL);
+  readonly transport: InternetTransport;
+
   readonly lobby: Lobby;
   private events?: OnlineSessionEvents;
   private seq = 0;
 
-  constructor(private self: Player) {
+  constructor(private self: Player, serverUrl?: string) {
     this.lobby = new Lobby(self.id);
+    this.transport = new InternetTransport(serverUrl ?? DEFAULT_URL);
   }
 
   get state(): TransportState {

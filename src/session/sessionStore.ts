@@ -1,6 +1,7 @@
 /** Store global de la session en ligne (création/rejointure de salon). */
 import { create } from "zustand";
 import { OnlineSession } from "./onlineSession";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { RoomInfo, TransportState, ChatMessage, Envelope } from "../transport/types";
 
 interface OnlineState {
@@ -10,6 +11,8 @@ interface OnlineState {
   room: RoomInfo | null;
   chats: ChatMessage[];
   lastError: string;
+  serverUrl: string;
+  setServerUrl(url: string): void;
   connect(self: { id: string; name: string; avatar: string }): Promise<void>;
   createRoom(): Promise<string | null>;
   joinRoom(code: string): Promise<void>;
@@ -24,10 +27,16 @@ export const useOnline = create<OnlineState>((set, get) => ({
   chats: [],
   lastError: "",
 
+  serverUrl: "",
+  setServerUrl: (url: string) => {
+    set({ serverUrl: url });
+    void AsyncStorage.setItem("junto.serverUrl", url);
+  },
   connect: async (self) => {
     const prev = get().session;
     if (prev) await prev.disconnect();
-    const session = new OnlineSession({ ...self, role: "human", connected: true });
+    const url = (await AsyncStorage.getItem("junto.serverUrl")) || "ws://localhost:8787";
+    const session = new OnlineSession({ ...self, role: "human", connected: true }, url);
     set({ session });
     await session.connect({
       onState: (s, d) => set({ state: s, stateDetail: d ?? "" }),

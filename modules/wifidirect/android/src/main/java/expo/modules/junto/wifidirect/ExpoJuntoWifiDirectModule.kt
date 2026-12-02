@@ -185,7 +185,7 @@ class ExpoJuntoWifiDirectModule : Module() {
   override fun definition() = ModuleDefinition {
     Name("ExpoJuntoWifiDirect")
 
-    Events("onState", "onMessage", "onError")
+    Events("onState", "onMessage", "onError", "onPeers")
 
     OnCreate {
       val c = ctx ?: return@OnCreate
@@ -227,6 +227,36 @@ class ExpoJuntoWifiDirectModule : Module() {
           emitState("error", msg)
         }
       })
+    }
+
+    /** Liste les pairs découverts [{name, address, status}]. */
+    AsyncFunction("peers") {
+      val m = manager ?: throw IllegalStateException("P2P indisponible")
+      val list = mutableListOf<Map<String, Any>>()
+      @Suppress("DEPRECATION")
+      m.requestPeers(channel, { deviceList ->
+        deviceList.deviceList.forEach { d ->
+          list.add(mapOf("name" to (d.deviceName ?: "?"), "address" to d.deviceAddress, "status" to d.status))
+        }
+        mainHandler.post { sendEvent("onPeers", bundleOf("peers" to list)) }
+      })
+      kotlinx.coroutines.runBlocking { kotlinx.coroutines.delay(3000) }
+      list
+    }
+
+    /** Connexion P2P vers un pair (adresse). Le groupe se forme, puis le transport s'établit. */
+    AsyncFunction("connect") { address: String ->
+      val m = manager ?: throw IllegalStateException("P2P indisponible")
+      val missing = missingPermissions()
+      if (missing.isNotEmpty()) throw SecurityException("Permissions manquantes: ${missing.joinToString()}")
+      try { m.stopPeerDiscovery(channel, null) } catch (_: Exception) {}
+      val config = android.net.wifi.p2p.WifiP2pConfig().apply { deviceAddress = address }
+      emitState("connecting", "Connexion P2P à $address…")
+      m.connect(channel, config, object : WifiP2pManager.ActionListener {
+        override fun onSuccess() = emitState("connecting", "Demande de groupe envoyée à $address")
+        override fun onFailure(reason: Int) = emitState("error", "Échec connexion P2P: code $reason")
+      })
+      true
     }
 
     AsyncFunction("stop") {

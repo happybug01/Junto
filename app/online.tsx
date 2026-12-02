@@ -4,6 +4,7 @@ import { useRouter } from "expo-router";
 import { useTheme } from "../src/theme";
 import { useProfile } from "../src/profile/store";
 import { useOnline } from "../src/session/sessionStore";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 
 /**
  * Salons Internet : connexion réelle au backend WebSocket (server/),
@@ -13,11 +14,13 @@ export default function Online() {
   const router = useRouter();
   const { palette } = useTheme();
   const profile = useProfile((s) => s.profile);
-  const { connect, createRoom, joinRoom, state, stateDetail, lastError } = useOnline();
+  const { connect, createRoom, joinRoom, state, stateDetail, lastError, serverUrl, setServerUrl } = useOnline();
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
+  const [url, setUrl] = useState("");
 
   useEffect(() => {
+    void AsyncStorage.getItem("junto.serverUrl").then((v) => setUrl(v || "ws://localhost:8787"));
     if (profile) {
       connect({ id: profile.id, name: profile.name, avatar: profile.avatar }).catch((e) =>
         Alert.alert("Connexion impossible", String(e))
@@ -63,8 +66,30 @@ export default function Online() {
     <ScrollView style={[styles.container, { backgroundColor: palette.bg }]} contentContainerStyle={{ padding: 20 }}>
       <Text style={[styles.h, { color: palette.text }]}>Amis par Internet</Text>
       <Text style={[styles.p, { color: palette.textMuted }]}>
-        {profile ? `${profile.name} ${profile.avatar}` : "Profil local requis"} — serveur :{" "}
-        {process.env.EXPO_PUBLIC_SERVER_URL ?? "ws://localhost:8787"}
+        {profile ? `${profile.name} ${profile.avatar}` : "Profil local requis"}
+      </Text>
+      <Text style={[styles.p, { color: palette.textMuted, marginTop: 8 }]}>Serveur WebSocket :</Text>
+      <View style={{ flexDirection: "row", gap: 8, marginTop: 6 }}>
+        <TextInput
+          value={url}
+          onChangeText={setUrl}
+          placeholder="ws://IP-ou-domaine:8787"
+          placeholderTextColor={palette.textMuted}
+          autoCapitalize="none"
+          style={[styles.urlInput, { backgroundColor: palette.surface, color: palette.text, borderColor: palette.border }]}
+        />
+        <Pressable
+          style={[styles.urlBtn, { backgroundColor: palette.accent }]}
+          onPress={() => {
+            setServerUrl(url.trim());
+            if (profile) void connect({ id: profile.id, name: profile.name, avatar: profile.avatar });
+          }}
+        >
+          <Text style={{ fontWeight: "800", color: "#14121F" }}>OK</Text>
+        </Pressable>
+      </View>
+      <Text style={[styles.p, { color: palette.textMuted, fontSize: 12, marginTop: 4 }]}>
+        Actuel : {serverUrl || url || "ws://localhost:8787"} — lance le serveur avec `npm run server` sur une machine du même réseau, puis mets son IP ici.
       </Text>
 
       <View style={[styles.stateBox, { backgroundColor: palette.surface, borderColor: palette.border }]}>
@@ -135,4 +160,6 @@ const styles = StyleSheet.create({
     marginTop: 10,
     fontWeight: "700",
   },
+  urlInput: { flex: 1, borderWidth: 1, borderRadius: 12, padding: 12, fontSize: 14 },
+  urlBtn: { borderRadius: 12, paddingHorizontal: 16, alignItems: "center", justifyContent: "center" },
 });

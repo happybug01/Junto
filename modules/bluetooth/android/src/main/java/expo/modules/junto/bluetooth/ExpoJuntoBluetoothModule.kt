@@ -121,6 +121,60 @@ class ExpoJuntoBluetoothModule : Module() {
       stopAll()
     }
 
+    /** Découverte Bluetooth : renvoie la liste des appareils appairés/visibles [{name, address}]. */
+    AsyncFunction("discover") {
+      val missing = missingPermissions()
+      if (missing.isNotEmpty()) throw SecurityException("Permissions manquantes: ${missing.joinToString()}")
+      val bt = adapter ?: throw IllegalStateException("Bluetooth indisponible")
+      if (!bt.isEnabled) throw IllegalStateException("Bluetooth éteint")
+      @SuppressLint("MissingPermission")
+      val paired = bt.bondedDevices?.map { mapOf("name" to (it.name ?: "?"), "address" to it.address) } ?: emptyList()
+      // découverte active (30 s max)
+      @SuppressLint("MissingPermission")
+      if (bt.isDiscovering) bt.cancelDiscovery()
+      val found = mutableListOf<Map<String, String>>()
+      val receiver = object : android.content.BroadcastReceiver() {
+        override fun onReceive(context: android.content.Context, intent: android.content.Intent) {
+          if (intent.action == BluetoothDevice.ACTION_FOUND) {
+            val dev = intent.getParcelableExtra<BluetoothDevice>(BluetoothDevice.EXTRA_DEVICE)
+            dev?.let { found.add(mapOf("name" to (it.name ?: it.address), "address" to it.address)) }
+          }
+        }
+      }
+      val filter = android.content.IntentFilter(BluetoothDevice.ACTION_FOUND)
+      appContext.reactContext?.registerReceiver(receiver, filter)
+      bt.startDiscovery()
+      kotlinx.coroutines.runBlocking { kotlinx.coroutines.delay(8000) }
+      bt.cancelDiscovery()
+      try { appContext.reactContext?.unregisterReceiver(receiver) } catch (_: Exception) {}
+      (paired + found).distinctBy { it["address"] }
+    }
+
+    /** Client : connexion RFCOMM vers l'hôte (address MAC). */
+    AsyncFunction("connect") { address: String ->
+      val missing = missingPermissions()
+      if (missing.isNotEmpty()) throw SecurityException("Permissions manquantes: ${missing.joinToString()}")
+      val bt = adapter ?: throw IllegalStateException("Bluetooth indisponible")
+      if (!bt.isEnabled) throw IllegalStateException("Bluetooth éteint")
+      if (bt.isDiscovering) bt.cancelDiscovery()
+      emitState("connecting", "Connexion à $address…")
+      scope.launch {
+        try {
+          @SuppressLint("MissingPermission")
+          val device = bt.getRemoteDevice(address)
+          @SuppressLint("MissingPermission")
+          val socket = device.createRfcommSocketToServiceRecord(SERVICE_UUID)
+          socket.connect()
+          synchronized(clientSockets) { clientSockets.add(socket) }
+          startReader(socket)
+          emitState("connected", "Connecté à l'hôte $address — handshake OK")
+        } catch (e: Exception) {
+          emitState("error", "Connexion échouée: ${e.message}")
+        }
+      }
+      true
+    }
+
     AsyncFunction("send") { raw: String ->
       if (raw.length > 64 * 1024) throw IllegalArgumentException("Message trop grand")
       val frame = raw + "\n"

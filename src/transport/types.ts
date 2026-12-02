@@ -63,6 +63,7 @@ export interface TransportEvents {
   onMessage(env: Envelope): void;
   onChat(msg: ChatMessage): void;
   onError(message: string): void;
+  onPeers?(peers: { name: string; address: string; status?: number }[]): void;
 }
 
 /** Contrat commun à tous les transports. */
