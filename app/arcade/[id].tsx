@@ -8,6 +8,7 @@ import { createGame } from "../../src/game-engine/engine";
 import { mulberry32, Player } from "../../src/game-engine/types";
 import { arcadeInput, arcadeBotInput, ArcadeInput, ArcadeState } from "../../src/games/arcade/logic";
 import { botInput2, input2, ArcadeState2 } from "../../src/games/arcade/logic2";
+import { botInput3, input3, ArcadeState3 } from "../../src/games/arcade/logic3";
 import { arcadeTick } from "../../src/games/arcade";
 import { ArcadeView, ARCADE_W, ARCADE_H } from "../../src/games/arcade/render";
 
@@ -63,17 +64,19 @@ export default function ArcadeGame() {
       lastRef.current = now;
       if (!finished && state.round) {
         const arcade2 = state.round.data["arcade2"] as ArcadeState2 | undefined;
+        const arcade3 = state.round.data["arcade3"] as ArcadeState3 | undefined;
         const arcade = state.round.data["arcade"] as ArcadeState | undefined;
-        const st: ArcadeState | ArcadeState2 = (arcade2 ?? arcade)!;
         // input du joueur local
-        if (arcade2) input2(arcade2, inputRef.current as ArcadeInput & { cell?: number }, dt, now);
+        if (arcade3) input3(arcade3, inputRef.current as ArcadeInput & { cell?: number }, now);
+        else if (arcade2) input2(arcade2, inputRef.current as ArcadeInput & { cell?: number }, dt, now);
         else arcadeInput(arcade!, self.id, inputRef.current, dt);
         // bots : une décision toutes les 120 ms
         if (now - lastBotRef.current > 120) {
           lastBotRef.current = now;
           for (const p of state.players) {
             if (p.role === "bot") {
-              if (arcade2) input2(arcade2, botInput2(arcade2, rngRef.current, now), dt, now);
+              if (arcade3) input3(arcade3, botInput3(arcade3, rngRef.current, now), now);
+              else if (arcade2) input2(arcade2, botInput2(arcade2, rngRef.current, now), dt, now);
               else arcadeInput(arcade!, p.id, arcadeBotInput(arcade!, p.id, rngRef.current), dt);
             }
           }
@@ -94,7 +97,7 @@ export default function ArcadeGame() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [finished, state]);
 
-  const arcade = (state.round?.data["arcade2"] ?? state.round?.data["arcade"]) as (ArcadeState | ArcadeState2) | undefined;
+  const arcade = (state.round?.data["arcade3"] ?? state.round?.data["arcade2"] ?? state.round?.data["arcade"]) as (ArcadeState | ArcadeState2 | ArcadeState3) | undefined;
   const setDir = (dir: ArcadeInput["dir"]) => () => {
     inputRef.current = { ...inputRef.current, dir };
   };
@@ -132,6 +135,32 @@ export default function ArcadeGame() {
           <Pressable style={[styles.btn, { backgroundColor: palette.primary }]} onPress={() => router.back()}>
             <Text style={[styles.btnText, { color: palette.primaryText }]}>Retour</Text>
           </Pressable>
+        </View>
+      ) : arcade?.kind === "simon2d" ? (
+        <View style={[styles.pad, { flexDirection: "row", flexWrap: "wrap", width: 260, justifyContent: "center" }]}>
+          {[0, 1, 2, 3].map((i) => (
+            <Pressable
+              key={i}
+              onPress={() => {
+                inputRef.current = { cell: i } as ArcadeInput;
+                setTimeout(() => { inputRef.current = { dir: "none" }; }, 120);
+              }}
+              style={{ width: 110, height: 110, margin: 6, borderRadius: 16, backgroundColor: ["#FF7675", "#55EFC4", "#FDCB6E", "#74B9FF"][i], opacity: 0.9 }}
+            />
+          ))}
+        </View>
+      ) : arcade?.kind === "mines" ? (
+        <View style={[styles.pad, { flexDirection: "row", flexWrap: "wrap", width: 260, justifyContent: "center" }]}>
+          {Array.from({ length: (arcade as any).cols * (arcade as any).rows }, (_, i) => (
+            <Pressable
+              key={i}
+              onPress={() => {
+                inputRef.current = { cell: i } as ArcadeInput;
+                setTimeout(() => { inputRef.current = { dir: "none" }; }, 120);
+              }}
+              style={{ width: 40, height: 40, margin: 2, borderRadius: 6, backgroundColor: palette.surfaceAlt, borderWidth: 1, borderColor: palette.border }}
+            />
+          ))}
         </View>
       ) : arcade?.kind === "whack" ? (
         <View style={[styles.pad, { flexDirection: "row", flexWrap: "wrap", width: 240, justifyContent: "center" }]}>

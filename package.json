@@ -1,6 +1,6 @@
 {
   "name": "junto",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "private": true,
   "description": "Junto \u2014 application Android de jeux multijoueurs (solo, bots, Internet, Bluetooth direct, Wi-Fi Direct)",
   "main": "expo-router/entry",

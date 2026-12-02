@@ -8,10 +8,12 @@ import { MEMORY_GAMES } from "./memory";
 import { REFLEX_GAMES } from "./reflex";
 import { ARCADE_GAMES } from "../arcade";
 import { ARCADE_VARIANTS } from "../arcade/variants";
+import { ARCADE_VARIANTS3 } from "../arcade/variants3";
 
 export const CATALOG: GameDefinition[] = [
   ...ARCADE_GAMES, // 4 (vrais jeux 2D/3D temps réel)
   ...ARCADE_VARIANTS, // 60 variantes arcade 2D/3D paramétrées
+  ...ARCADE_VARIANTS3, // 30 variantes (racer3d, simon2d, mines)
   ...SOCIAL_GAMES, // 7
   ...QUIZ_GAMES, // 12
   ...LOGIC_GAMES, // 11

@@ -8,13 +8,14 @@ import React from "react";
 import { View, Text, StyleSheet } from "react-native";
 import type { ArcadeState, PongState, SnakeState, BomberState, Runner3DState } from "./logic";
 import type { ShooterState, BreakoutState, FlappyState, DodgerState, WhackState, StackerState, ArcadeState2 } from "./logic2";
+import type { Racer3DState, Simon2DState, MinesState, ArcadeState3 } from "./logic3";
 import { PONG_W, PONG_H, SNAKE_COLS, SNAKE_ROWS, BOMB_COLS, BOMB_ROWS } from "./logic";
 import { SHOOT_W, SHOOT_H, BRK_W, BRK_H, FLP_W, FLP_H, DOD_W, DOD_H, WHACK_COLS, WHACK_ROWS, STK_COLS, STK_ROWS } from "./logic2";
 
 export const ARCADE_W = 360;
 export const ARCADE_H = 480;
 
-export function ArcadeView({ state }: { state: ArcadeState | ArcadeState2 }) {
+export function ArcadeView({ state }: { state: ArcadeState | ArcadeState2 | ArcadeState3 }) {
   switch (state.kind) {
     case "pong": return <PongView s={state as PongState} />;
     case "snake": return <SnakeView s={state as SnakeState} />;
@@ -26,6 +27,9 @@ export function ArcadeView({ state }: { state: ArcadeState | ArcadeState2 }) {
     case "dodger": return <DodgerView s={state as DodgerState} />;
     case "whack": return <WhackView s={state as WhackState} />;
     case "stacker": return <StackerView s={state as StackerState} />;
+    case "racer3d": return <Racer3DView s={state as Racer3DState} />;
+    case "simon2d": return <Simon2DView s={state as Simon2DState} />;
+    case "mines": return <MinesView s={state as MinesState} />;
   }
 }
 
@@ -267,6 +271,68 @@ function StackerView({ s }: { s: StackerState }) {
         )
       )}
       <Text style={{ position: "absolute", left: 8, top: 6, color: "#fff", fontWeight: "800" }}>Score {s.score}</Text>
+    </View>
+  );
+}
+
+// ---------------- archétypes 3 ----------------
+const RACER_W = 360, RACER_H = 480;
+function Racer3DView({ s }: { s: Racer3DState }) {
+  const horizon = ARCADE_H * 0.32;
+  const fov = 240;
+  const proj = (lane: number, z: number, size: number) => {
+    const dz = Math.max(15, z - s.z);
+    const scale = Math.min(2.6, fov / dz);
+    return { x: ARCADE_W / 2 + lane * 74 * scale, y: horizon + (ARCADE_H - horizon) * Math.min(1, scale * 0.85), size: size * scale };
+  };
+  const me = proj(s.lane, s.z + 12, 30);
+  const lines = [-1.5, -0.5, 0.5, 1.5].map((lane) => ({ far: proj(lane, s.z + 520, 0), near: proj(lane, s.z + 6, 0) }));
+  return (
+    <View style={[box, { backgroundColor: "#0d1420" }]}>
+      <View style={{ position: "absolute", left: 0, top: horizon, width: ARCADE_W, height: ARCADE_H - horizon, backgroundColor: "#1c2733" }} />
+      {lines.map((l, i) => (
+        <View key={i} style={{ position: "absolute", left: Math.min(l.far.x, l.near.x), top: l.far.y, width: Math.max(2, Math.abs(l.near.x - l.far.x)), height: Math.max(2, l.near.y - l.far.y), backgroundColor: "#3d4a5a" }} />
+      ))}
+      {s.cars.map((c, i) => {
+        const q = proj(c.lane, c.z, 34);
+        return <View key={i} style={{ position: "absolute", left: q.x - q.size / 2, top: q.y - q.size / 2, width: q.size, height: q.size * 0.6, backgroundColor: "#FF7675", borderRadius: 6 }} />;
+      })}
+      <View style={{ position: "absolute", left: me.x - me.size / 2, top: me.y - me.size / 2, width: me.size, height: me.size * 0.6, backgroundColor: s.nitro > 20 ? "#FDCB6E" : "#00CEC9", borderRadius: 6 }} />
+      <Text style={{ position: "absolute", left: 8, top: 6, color: "#fff", fontWeight: "800" }}>Score {s.score} · ⚡{Math.floor(s.nitro)}</Text>
+    </View>
+  );
+}
+
+const PAD_COLORS = ["#FF7675", "#55EFC4", "#FDCB6E", "#74B9FF"];
+function Simon2DView({ s }: { s: Simon2DState }) {
+  const now = Date.now();
+  const active = s.phase === "show" && now < s.showUntil ? s.sequence[s.showIdx] : -1;
+  return (
+    <View style={[box, { backgroundColor: "#14121F", flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "center" }]}>
+      {PAD_COLORS.map((c, i) => (
+        <View key={i} style={{ width: ARCADE_W / 2 - 12, height: ARCADE_H / 2 - 12, margin: 6, borderRadius: 16, backgroundColor: c, opacity: active === i ? 1 : 0.25 }} />
+      ))}
+      <Text style={{ position: "absolute", left: 8, top: 6, color: "#fff", fontWeight: "800" }}>Niveau {s.score} · {s.sequence.length} à reproduire</Text>
+    </View>
+  );
+}
+
+function MinesView({ s }: { s: MinesState }) {
+  const cw = ARCADE_W / s.cols, ch = ARCADE_H / s.rows;
+  return (
+    <View style={[box, { backgroundColor: "#1e1a2e", flexDirection: "row", flexWrap: "wrap" }]}>
+      {s.grid.map((row, y) =>
+        row.map((v, x) => {
+          const rev = s.revealed[y][x];
+          return (
+            <View key={`${x}-${y}`} style={{ width: cw, height: ch, borderWidth: 1, borderColor: "#3a3560", backgroundColor: rev ? "#2c2850" : "#4a4468", alignItems: "center", justifyContent: "center" }}>
+              {rev && v === -1 && <Text style={{ fontSize: 18 }}>💣</Text>}
+              {rev && v > 0 && <Text style={{ color: "#fff", fontWeight: "800" }}>{v}</Text>}
+            </View>
+          );
+        })
+      )}
+      <Text style={{ position: "absolute", left: 8, top: 6, color: "#fff", fontWeight: "800" }}>🚩 {s.mines} mines · {s.revealedCount} révélées</Text>
     </View>
   );
 }

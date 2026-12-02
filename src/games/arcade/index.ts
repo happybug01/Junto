@@ -126,6 +126,12 @@ export function arcadeTick(state: GameState, rng: Rng, dt: number, now = Date.no
     const r = tickVariant(state, rng, dt, now);
     return { over: r.over, winners: r.over ? state.winnerIds : [] };
   }
+  // variantes archétypes 3 (racer3d, simon2d, mines)
+  if (round.data["arcade3"]) {
+    const { tickVariant3 } = require("./variants3") as typeof import("./variants3");
+    const r = tickVariant3(state, rng, dt, now);
+    return { over: r.over, winners: r.over ? state.winnerIds : [] };
+  }
   const arcade = round.data["arcade"] as ArcadeState;
   // import tardif pour éviter la boucle circulaire
   const { arcadeStep } = require("./logic") as typeof import("./logic");
