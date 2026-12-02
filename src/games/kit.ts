@@ -13,6 +13,7 @@ import {
   Rng,
   uuidFromRng,
 } from "../game-engine/types";
+import { pCorrect } from "../game-engine/botLevels";
 
 export function shuffle<T>(arr: T[], rng: Rng): T[] {
   const a = arr.slice();
@@ -129,12 +130,17 @@ export function makeQuizGame(def: {
       if (!round) return null;
       const answered = round.data["answered"] as string[];
       if (answered.includes(bot.id)) return null;
-      // La difficulté du bot = probabilité de trouver la bonne réponse
-      const diff = bot.botDifficulty ?? 5;
+      // La difficulté du bot = probabilité de trouver la bonne réponse.
+      // Raté = on élimine la bonne réponse (un bot qui se trompe ne tombe pas juste par hasard).
       const correctIdx = round.data["correctOriginalIndex"] as number;
       const nChoices = (round.data["choices"] as string[]).length;
-      const pCorrect = diff / 10;
-      const choice = rng() < pCorrect ? correctIdx : Math.floor(rng() * nChoices);
+      let choice: number;
+      if (rng() < pCorrect(bot.botDifficulty)) {
+        choice = correctIdx;
+      } else {
+        const wrong = Array.from({ length: nChoices }, (_, i) => i).filter((i) => i !== correctIdx);
+        choice = wrong[Math.floor(rng() * wrong.length)];
+      }
       return {
         id: uuidFromRng(rng),
         playerId: bot.id,
@@ -266,10 +272,9 @@ export function makeTextGame(def: {
       const answered = round.data["answered"] as string[];
       if (answered.includes(bot.id)) return null;
       const accept = round.data["accept"] as string[];
-      const diff = bot.botDifficulty ?? 5;
       // Difficulté = probabilité de donner une réponse acceptée en mode auto
       const text =
-        def.judge === "auto" && rng() < diff / 10
+        def.judge === "auto" && rng() < pCorrect(bot.botDifficulty)
           ? accept[Math.floor(rng() * accept.length)]
           : `réponse du bot ${bot.name}`;
       return {
@@ -372,9 +377,8 @@ export function makeDareGame(def: {
       const round = state.round;
       if (!round || round.currentPlayerId !== bot.id) return null;
       if (round.data["done"] === true) return null;
-      const diff = bot.botDifficulty ?? 5;
       // Un bot de difficulté élevée ose plus souvent le défi
-      const type = rng() < diff / 12 ? "do" : "skip";
+      const type = rng() < pCorrect(bot.botDifficulty) ? "do" : "skip";
       return { id: uuidFromRng(rng), playerId: bot.id, type, payload: {}, round: round.roundNumber, ts: Date.now() };
     },
     botMaySkip: () => true,

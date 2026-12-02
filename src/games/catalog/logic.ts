@@ -10,6 +10,7 @@ import {
   Rng,
   uuidFromRng,
 } from "../../game-engine/types";
+import { pCorrect } from "../../game-engine/botLevels";
 import { fail, norm, pick, shuffle } from "../kit";
 import {
   ANALOGIES,
@@ -121,7 +122,7 @@ function makeChoiceGame(def: {
       const diff = bot.botDifficulty ?? 5;
       const correct = round.data["correct"] as number;
       const n = (round.data["choices"] as string[]).length;
-      const choice = rng() < diff / 10 ? correct : Math.floor(rng() * n);
+      const choice = rng() < pCorrect(diff) ? correct : Math.floor(rng() * n);
       return { id: uuidFromRng(rng), playerId: bot.id, type: "answer", payload: { choice }, round: round.roundNumber, ts: Date.now() };
     },
     botMaySkip: () => false,
@@ -219,7 +220,7 @@ function makeTextBankGame(def: {
       if (answered.includes(bot.id)) return null;
       const diff = bot.botDifficulty ?? 5;
       const accept = round.data["accept"] as string[];
-      const text = !def.judgeByVote && rng() < diff / 10 && accept.length > 0 ? accept[0] : "je ne sais pas";
+      const text = !def.judgeByVote && rng() < pCorrect(diff) && accept.length > 0 ? accept[0] : "je ne sais pas";
       return { id: uuidFromRng(rng), playerId: bot.id, type: "answer", payload: { text }, round: round.roundNumber, ts: Date.now() };
     },
     botMaySkip: () => false,

@@ -10,6 +10,7 @@ import {
   Rng,
   uuidFromRng,
 } from "../../game-engine/types";
+import { pCorrect } from "../../game-engine/botLevels";
 import { fail, pick, shuffle } from "../kit";
 import { COLOR_PALETTE, MEMORY_DIGITS, OBSERVE_MOTIFS, SYMBOL_SET, makeColorSequence, makeSymbolSequence } from "../data/memoryBank";
 
@@ -96,7 +97,7 @@ function makeSequenceGame(def: {
       const input = round.data["input"] as string[];
       if (input.length >= seq.length) return null;
       // difficulté = probabilité de se souvenir du prochain symbole
-      const value = rng() < diff / 11 ? seq[input.length] : pick([...COLOR_PALETTE, ...SYMBOL_SET], rng);
+      const value = rng() < pCorrect(diff) ? seq[input.length] : pick([...COLOR_PALETTE, ...SYMBOL_SET], rng);
       return { id: uuidFromRng(rng), playerId: bot.id, type: "input", payload: { value }, round: round.roundNumber, ts: Date.now() };
     },
     botMaySkip: () => false,
@@ -170,7 +171,7 @@ export const memoryDigits: GameDefinition = {
     if (round.phase === "watch") return { id: uuidFromRng(rng), playerId: bot.id, type: "ready", payload: {}, round: round.roundNumber, ts: Date.now() };
     const diff = bot.botDifficulty ?? 5;
     const accept = round.data["accept"] as string[];
-    return { id: uuidFromRng(rng), playerId: bot.id, type: "answer", payload: { text: rng() < diff / 10 ? accept[0] : "0" }, round: round.roundNumber, ts: Date.now() };
+    return { id: uuidFromRng(rng), playerId: bot.id, type: "answer", payload: { text: rng() < pCorrect(diff) ? accept[0] : "0" }, round: round.roundNumber, ts: Date.now() };
   },
   botMaySkip: () => false,
 };
@@ -225,7 +226,7 @@ export const orderOfAppearance: GameDefinition = {
     if (round.phase === "watch") return { id: uuidFromRng(rng), playerId: bot.id, type: "ready", payload: {}, round: round.roundNumber, ts: Date.now() };
     const diff = bot.botDifficulty ?? 5;
     const n = (round.data["choices"] as string[]).length;
-    const choice = rng() < diff / 10 ? (round.data["correct"] as number) : Math.floor(rng() * n);
+    const choice = rng() < pCorrect(diff) ? (round.data["correct"] as number) : Math.floor(rng() * n);
     return { id: uuidFromRng(rng), playerId: bot.id, type: "answer", payload: { choice }, round: round.roundNumber, ts: Date.now() };
   },
   botMaySkip: () => false,
@@ -283,7 +284,7 @@ export const gridPattern: GameDefinition = {
     if (round.phase === "watch") return { id: uuidFromRng(rng), playerId: bot.id, type: "ready", payload: {}, round: round.roundNumber, ts: Date.now() };
     const diff = bot.botDifficulty ?? 5;
     const cells = round.data["cells"] as number[];
-    const answer = rng() < diff / 10 ? cells : shuffle([0, 1, 2, 3, 4, 5, 6, 7, 8], rng).slice(0, cells.length);
+    const answer = rng() < pCorrect(diff) ? cells : shuffle([0, 1, 2, 3, 4, 5, 6, 7, 8], rng).slice(0, cells.length);
     return { id: uuidFromRng(rng), playerId: bot.id, type: "cells", payload: { cells: answer }, round: round.roundNumber, ts: Date.now() };
   },
   botMaySkip: () => false,

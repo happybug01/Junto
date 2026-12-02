@@ -1,15 +1,18 @@
-import React from "react";
+import React, { useState } from "react";
 import { View, Text, Pressable, StyleSheet, ScrollView } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useTheme } from "../../src/theme";
 import { getGame } from "../../src/games/catalog";
 import { CATEGORY_LABELS } from "../../src/games/catalog";
+import { BOT_LEVELS, botLevel } from "../../src/game-engine/botLevels";
 
 export default function GameDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const { palette } = useTheme();
   const game = getGame(id!);
+  const [difficulty, setDifficulty] = useState(5);
+  const lvl = botLevel(difficulty);
 
   return (
     <ScrollView style={[styles.container, { backgroundColor: palette.bg }]} contentContainerStyle={{ padding: 20 }}>
@@ -25,12 +28,31 @@ export default function GameDetail() {
         <Text style={[styles.infoText, { color: palette.text }]}>⏱️ {game.roundDurationSec}s par manche</Text>
       </View>
 
+      <Text style={[styles.h, { color: palette.text, marginTop: 24 }]}>
+        🤖 Niveau des bots : {difficulty}/10 — {lvl.tag} {lvl.name}
+      </Text>
+      <View style={styles.row}>
+        {BOT_LEVELS.map((l) => (
+          <Pressable
+            key={l.level}
+            onPress={() => setDifficulty(l.level)}
+            style={[
+              styles.diffCell,
+              { backgroundColor: l.level <= difficulty ? palette.accent : palette.surface, borderColor: palette.border },
+            ]}
+          >
+            <Text style={{ color: l.level <= difficulty ? "#14121F" : palette.text, fontWeight: "700", fontSize: 12 }}>
+              {l.level}
+            </Text>
+          </Pressable>
+        ))}
+      </View>
       <Pressable
         style={[styles.btn, { backgroundColor: palette.primary }]}
         onPress={() =>
           game.category === ("arcade" as never)
-            ? router.push(`/arcade/${game.id}`)
-            : router.push({ pathname: "/solo", params: { gameId: game.id } })
+            ? router.push(`/arcade/${game.id}?difficulty=${difficulty}`)
+            : router.push({ pathname: "/solo", params: { gameId: game.id, difficulty: String(difficulty) } })
         }
       >
         <Text style={[styles.btnText, { color: palette.primaryText }]}>
@@ -49,6 +71,16 @@ export default function GameDetail() {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
+  h: { fontSize: 17, fontWeight: "700" },
+  row: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 10 },
+  diffCell: {
+    width: 34,
+    height: 34,
+    borderRadius: 8,
+    borderWidth: 1,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   title: { fontSize: 28, fontWeight: "800" },
   badge: {
     alignSelf: "flex-start",

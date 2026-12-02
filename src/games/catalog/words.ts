@@ -10,6 +10,7 @@ import {
   Rng,
   uuidFromRng,
 } from "../../game-engine/types";
+import { pCorrect } from "../../game-engine/botLevels";
 import { fail, norm, pick, shuffle } from "../kit";
 import {
   ANAGRAMS,
@@ -163,7 +164,7 @@ export const anagram: GameDefinition = {
     if (!round || round.currentPlayerId !== bot.id) return null;
     const diff = bot.botDifficulty ?? 5;
     const accept = round.data["accept"] as string[];
-    const text = rng() < diff / 10 ? accept[0] : "xxxx";
+    const text = rng() < pCorrect(diff) ? accept[0] : "xxxx";
     return { id: uuidFromRng(rng), playerId: bot.id, type: "answer", payload: { text }, round: round.roundNumber, ts: Date.now() };
   },
   botMaySkip: () => false,
@@ -331,7 +332,7 @@ export const rhyme: GameDefinition = {
     if (!round || round.currentPlayerId !== bot.id) return null;
     const diff = bot.botDifficulty ?? 5;
     const accept = round.data["accept"] as string[];
-    const text = rng() < diff / 10 && accept.length ? accept[Math.floor(rng() * accept.length)] : "xxxx";
+    const text = rng() < pCorrect(diff) && accept.length ? accept[Math.floor(rng() * accept.length)] : "xxxx";
     return { id: uuidFromRng(rng), playerId: bot.id, type: "answer", payload: { text }, round: round.roundNumber, ts: Date.now() };
   },
   botMaySkip: () => false,
@@ -434,7 +435,7 @@ export const mysteryWord: GameDefinition = {
     if (!round || round.currentPlayerId !== bot.id) return null;
     const diff = bot.botDifficulty ?? 5;
     const accept = round.data["accept"] as string[];
-    const text = rng() < diff / 12 && accept.length ? accept[0] : "xxxx";
+    const text = rng() < pCorrect(diff) && accept.length ? accept[0] : "xxxx";
     return { id: uuidFromRng(rng), playerId: bot.id, type: "answer", payload: { text }, round: round.roundNumber, ts: Date.now() };
   },
   botMaySkip: () => false,

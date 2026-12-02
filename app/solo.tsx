@@ -4,14 +4,19 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { useTheme } from "../src/theme";
 import { useProfile } from "../src/profile/store";
 import { CATALOG, getGame } from "../src/games/catalog";
+import { botLevel } from "../src/game-engine/botLevels";
 
 export default function SoloSetup() {
   const router = useRouter();
   const { palette } = useTheme();
-  const { gameId } = useLocalSearchParams<{ gameId?: string }>();
+  const { gameId, difficulty: diffParam } = useLocalSearchParams<{ gameId?: string; difficulty?: string }>();
   const profile = useProfile((s) => s.profile);
   const [selected, setSelected] = useState(gameId ?? CATALOG[0].id);
-  const [difficulty, setDifficulty] = useState(5);
+  const [difficulty, setDifficulty] = useState(() => {
+    const n = parseInt(diffParam ?? "5", 10);
+    return Number.isFinite(n) ? Math.max(1, Math.min(10, n)) : 5;
+  });
+  const lvl = botLevel(difficulty);
   const [bots, setBots] = useState(1);
 
   const game = useMemo(() => getGame(selected), [selected]);
@@ -34,7 +39,9 @@ export default function SoloSetup() {
         ))}
       </ScrollView>
 
-      <Text style={[styles.h, { color: palette.text, marginTop: 24 }]}>Difficulté des bots : {difficulty}/10</Text>
+      <Text style={[styles.h, { color: palette.text, marginTop: 24 }]}>
+        Niveau des bots : {difficulty}/10 — {lvl.tag} {lvl.name}
+      </Text>
       <View style={styles.row}>
         {Array.from({ length: 10 }, (_, i) => i + 1).map((d) => (
           <Pressable

@@ -67,7 +67,7 @@ function makeArcadeGame(def: {
       const round = state.round;
       if (!round) return null;
       const arcade = round.data["arcade"] as ArcadeState;
-      const input = arcadeBotInput(arcade, bot.id, rng);
+      const input = arcadeBotInput(arcade, bot.id, rng, bot.botDifficulty ?? 5);
       return {
         id: uuidFromRng(rng),
         playerId: bot.id,

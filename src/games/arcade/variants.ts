@@ -127,7 +127,7 @@ function makeVariant(kind: string, name: string, desc: string, difficulty: numbe
       const round = state.round;
       if (!round) return null;
       const arcade = round.data["arcade2"] as ArcadeState2;
-      const input = botInput2(arcade, rng, Date.now());
+      const input = botInput2(arcade, rng, Date.now(), bot.botDifficulty ?? 5);
       return { id: uuidFromRng(rng), playerId: bot.id, type: "input", payload: { input }, round: round.roundNumber, ts: Date.now() };
     },
     botMaySkip: () => false,

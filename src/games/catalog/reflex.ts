@@ -10,6 +10,7 @@ import {
   Rng,
   uuidFromRng,
 } from "../../game-engine/types";
+import { pCorrect } from "../../game-engine/botLevels";
 import { fail, pick } from "../kit";
 import { COLOR_PALETTE, SYMBOL_SET } from "../data/memoryBank";
 
@@ -74,7 +75,7 @@ export const tapWhenGreen: GameDefinition = {
     const diff = bot.botDifficulty ?? 5;
     // le bot ne tape que si c'est vert, avec une probabilité liée à la difficulté
     if (!(round.data["isGreen"] as boolean)) return null;
-    if (rng() > diff / 10) return null;
+    if (rng() > pCorrect(diff)) return null;
     return { id: uuidFromRng(rng), playerId: bot.id, type: "tap", payload: {}, round: round.roundNumber, ts: Date.now() };
   },
   botMaySkip: () => true,
@@ -131,7 +132,7 @@ export const catchSymbol: GameDefinition = {
     const round = state.round;
     if (!round || round.currentPlayerId !== bot.id || round.data["caught"] === true) return null;
     const diff = bot.botDifficulty ?? 5;
-    if (rng() > diff / 11) return null;
+    if (rng() > pCorrect(diff)) return null;
     return { id: uuidFromRng(rng), playerId: bot.id, type: "catch", payload: {}, round: round.roundNumber, ts: Date.now() };
   },
   botMaySkip: () => true,
@@ -183,10 +184,10 @@ export const noRed: GameDefinition = {
     const diff = bot.botDifficulty ?? 5;
     // difficulté haute = moins d'erreur d'inhibition
     const shouldTap = !(round.data["isRed"] as boolean);
-    if (shouldTap && rng() < diff / 10) {
+    if (shouldTap && rng() < pCorrect(diff)) {
       return { id: uuidFromRng(rng), playerId: bot.id, type: "vu", payload: {}, round: round.roundNumber, ts: Date.now() };
     }
-    if (!shouldTap && rng() > diff / 10) {
+    if (!shouldTap && rng() > pCorrect(diff)) {
       // le bot résiste à taper sur le rouge
       return null;
     }

@@ -58,7 +58,7 @@ function makeVariant3(kind: string, name: string, desc: string, difficulty: numb
     botPlay(state, bot, rng): GameAction | null {
       const round = state.round;
       if (!round) return null;
-      const input = botInput3(round.data["arcade3"] as ArcadeState3, rng, Date.now());
+      const input = botInput3(round.data["arcade3"] as ArcadeState3, rng, Date.now(), bot.botDifficulty ?? 5);
       return { id: uuidFromRng(rng), playerId: bot.id, type: "input", payload: { input }, round: round.roundNumber, ts: Date.now() };
     },
     botMaySkip: () => false,

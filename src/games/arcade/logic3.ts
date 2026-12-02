@@ -5,6 +5,7 @@
  * - mines   : démineur 2D (grille, chiffres, mines)
  */
 import { Rng } from "../../game-engine/types";
+import { blunderChance, clampDifficulty } from "../../game-engine/botLevels";
 import type { ArcadeInput } from "./logic";
 import { GameParams } from "./logic2";
 
@@ -220,12 +221,24 @@ export function over3(s: ArcadeState3): boolean {
     case "mines": return minesOver(s);
   }
 }
-export function botInput3(s: ArcadeState3, rng: Rng, now: number): ArcadeInput & { cell?: number } {
+function blunder3(s: ArcadeState3, input: ArcadeInput & { cell?: number }, rng: Rng, difficulty: number): ArcadeInput & { cell?: number } {
+  if (rng() >= blunderChance(difficulty) * 0.7) return input;
+  if (s.kind === "simon2d") return { cell: Math.floor(rng() * 4) };
+  if (s.kind === "mines") return { cell: Math.floor(rng() * s.cols * s.rows) };
+  const dirs = ["up", "down", "left", "right", "none"] as const;
+  return { dir: dirs[Math.floor(rng() * dirs.length)] };
+}
+
+export function botInput3(s: ArcadeState3, rng: Rng, now: number, difficulty = 5): ArcadeInput & { cell?: number } {
+  const diff = clampDifficulty(difficulty);
+  let input: ArcadeInput & { cell?: number };
   switch (s.kind) {
-    case "racer3d": return racer3dBotInput(s, rng);
-    case "simon2d": return simon2dBotInput(s, now);
-    case "mines": return minesBotInput(s, rng);
+    case "racer3d": input = racer3dBotInput(s, rng); break;
+    case "simon2d": input = simon2dBotInput(s, now); break;
+    case "mines": input = minesBotInput(s, rng); break;
+    default: input = { dir: "none" };
   }
+  return blunder3(s, input, rng, diff);
 }
 export function score3(s: ArcadeState3): number {
   switch (s.kind) {

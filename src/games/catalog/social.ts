@@ -10,6 +10,7 @@ import {
   Rng,
   uuidFromRng,
 } from "../../game-engine/types";
+import { pCorrect } from "../../game-engine/botLevels";
 import { makeDareGame, makeTextGame, pick, shuffle } from "../kit";
 import { COLLECTIVE_TASKS, COMPLICE_WORDS, DARES, FLASH_QUESTIONS, TRUTHS, WHO_QUESTIONS } from "../data/socialBank";
 
@@ -179,7 +180,7 @@ export const expressDare: GameDefinition = {
     const round = state.round;
     if (!round || round.currentPlayerId !== bot.id || round.data["done"] === true) return null;
     const diff = bot.botDifficulty ?? 5;
-    return { id: uuidFromRng(rng), playerId: bot.id, type: rng() < diff / 10 ? "done" : "skip", payload: {}, round: round.roundNumber, ts: Date.now() };
+    return { id: uuidFromRng(rng), playerId: bot.id, type: rng() < pCorrect(diff) ? "done" : "skip", payload: {}, round: round.roundNumber, ts: Date.now() };
   },
   botMaySkip: () => true,
 };
@@ -331,7 +332,7 @@ export const accompliceDuo: GameDefinition = {
     }
     const diff = bot.botDifficulty ?? 5;
     const accept = round.data["accept"] as string[];
-    const text = rng() < diff / 10 ? accept[0] : "???";
+    const text = rng() < pCorrect(diff) ? accept[0] : "???";
     return { id: uuidFromRng(rng), playerId: bot.id, type: "guess", payload: { text }, round: round.roundNumber, ts: Date.now() };
   },
   botMaySkip: () => false,
@@ -388,7 +389,7 @@ export const collectiveDare: GameDefinition = {
     const done = round.data["done"] as string[];
     if (done.includes(bot.id)) return null;
     const diff = bot.botDifficulty ?? 5;
-    if (rng() > diff / 10) return null; // bot lent parfois
+    if (rng() > pCorrect(diff)) return null; // bot lent parfois
     return { id: uuidFromRng(rng), playerId: bot.id, type: "done", payload: {}, round: round.roundNumber, ts: Date.now() };
   },
   botMaySkip: () => true,

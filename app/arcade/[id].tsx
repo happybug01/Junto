@@ -17,7 +17,7 @@ const SCALE = Math.min(1, (SCREEN_W - 32) / ARCADE_W);
 
 /** Écran de jeu arcade temps réel : boucle rAF, pad tactile, bots, rendu Skia. */
 export default function ArcadeGame() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, difficulty } = useLocalSearchParams<{ id: string; difficulty?: string }>();
   const router = useRouter();
   const { palette } = useTheme();
   const profile = useProfile((s) => s.profile);
@@ -41,11 +41,11 @@ export default function ArcadeGame() {
       avatar: "🤖",
       role: "bot" as const,
       connected: true,
-      botDifficulty: 6,
+      botDifficulty: Math.max(1, Math.min(10, parseInt(difficulty ?? "6", 10) || 6)),
     })) : [];
     return createGame({ game, players: [self, ...bots], seed: (Math.random() * 2147483647) | 0 });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id]);
+  }, [id, difficulty]);
 
   const rngRef = useRef(mulberry32((Math.random() * 2147483647) | 0));
   const inputRef = useRef<ArcadeInput>({ dir: "none" });
@@ -75,9 +75,9 @@ export default function ArcadeGame() {
           lastBotRef.current = now;
           for (const p of state.players) {
             if (p.role === "bot") {
-              if (arcade3) input3(arcade3, botInput3(arcade3, rngRef.current, now), now);
-              else if (arcade2) input2(arcade2, botInput2(arcade2, rngRef.current, now), dt, now);
-              else arcadeInput(arcade!, p.id, arcadeBotInput(arcade!, p.id, rngRef.current), dt);
+              if (arcade3) input3(arcade3, botInput3(arcade3, rngRef.current, now, p.botDifficulty ?? 5), now);
+              else if (arcade2) input2(arcade2, botInput2(arcade2, rngRef.current, now, p.botDifficulty ?? 5), dt, now);
+              else arcadeInput(arcade!, p.id, arcadeBotInput(arcade!, p.id, rngRef.current, p.botDifficulty ?? 5), dt);
             }
           }
         }

@@ -4,6 +4,7 @@
  * Chaque moteur : init / applyInput / step / isOver / winner / botInput.
  */
 import { PlayerId, Rng } from "../../game-engine/types";
+import { blunderChance, clampDifficulty, reactWindow } from "../../game-engine/botLevels";
 
 export type ArcadeInput = { dir?: "up" | "down" | "left" | "right" | "none"; action?: "bomb" | "shoot" | "none" };
 
@@ -101,12 +102,35 @@ export function pongWinner(state: PongState): PlayerId[] {
   const max = Math.max(...Object.values(state.scores));
   return Object.keys(state.scores).filter((id) => state.scores[id] === max);
 }
-export function pongBotInput(state: PongState, botId: PlayerId): ArcadeInput {
+export function pongBotInput(state: PongState, botId: PlayerId, difficulty = 5, rng: Rng = Math.random): ArcadeInput {
   const p = state.paddles[botId];
   if (!p) return { dir: "none" };
-  const target = state.ball.y - p.h / 2;
-  const diff = target - p.y;
-  return { dir: Math.abs(diff) < 8 ? "none" : diff > 0 ? "down" : "up" };
+  const diff = clampDifficulty(difficulty);
+  // grosse bêtise : direction aléatoire (les bots faibles en font souvent)
+  if (rng() < blunderChance(diff) * 0.6) {
+    const r = rng();
+    return { dir: r < 0.33 ? "up" : r < 0.66 ? "down" : "none" };
+  }
+  // les forts prédisent où sera la balle quand elle arrivera à leur raquette
+  const skill = diff / 10;
+  const b = state.ball;
+  let targetY = b.y;
+  if (Math.abs(b.vx) > 1) {
+    const t = Math.abs((p.x - b.x) / b.vx);
+    let py = b.y + b.vy * t * (0.3 + 0.7 * skill); // prédiction partielle, complète au niveau 10
+    // rebonds haut/bas (onde triangulaire)
+    const h = state.h - 2 * b.r;
+    if (h > 0) {
+      const m = Math.abs(py - b.r) % (2 * h);
+      py = b.r + (m > h ? 2 * h - m : m);
+    }
+    targetY = Math.max(b.r, Math.min(state.h - b.r, py));
+  }
+  // erreur de visée : nulle au niveau 10, grande pour les faibles
+  const aimError = (10 - diff) * 5 * (rng() - 0.5) * 2;
+  const target = targetY - p.h / 2 + aimError;
+  const d = target - p.y;
+  return { dir: Math.abs(d) < 8 ? "none" : d > 0 ? "down" : "up" };
 }
 
 // ---------------------------------------------------------------- SNAKE RACE
@@ -207,13 +231,13 @@ export function snakeOver(state: SnakeState): boolean {
 export function snakeWinner(state: SnakeState): PlayerId[] {
   return state.winner ? [state.winner] : [];
 }
-export function snakeBotInput(state: SnakeState, botId: PlayerId, rng: Rng): ArcadeInput {
+export function snakeBotInput(state: SnakeState, botId: PlayerId, rng: Rng, difficulty = 5): ArcadeInput {
   const s = state.snakes[botId];
   if (!s || !s.alive) return { dir: "none" };
   const head = s.body[0];
   const food = state.food[0];
   if (!food) return { dir: "none" };
-  // stratégie simple : se rapprocher de la nourriture en évitant les murs
+  const diff = clampDifficulty(difficulty);
   const options = ["up", "down", "left", "right"].filter((d) => OPPOSITE[d] !== s.dir);
   const safe = options.filter((d) => {
     const dd = DIRS[d];
@@ -221,15 +245,29 @@ export function snakeBotInput(state: SnakeState, botId: PlayerId, rng: Rng): Arc
     if (nx < 0 || ny < 0 || nx >= state.cols || ny >= state.rows) return false;
     return !Object.values(state.snakes).some((o) => o.alive && o.body.some((seg) => seg.x === nx && seg.y === ny));
   });
+  // bêtise : les bots faibles foncent au hasard, parfois droit dans un mur
+  if (rng() < blunderChance(diff) * 0.8) {
+    const pool = diff <= 3 ? options : safe.length ? safe : options; // très faibles ignorent la sécurité
+    return { dir: (pool[Math.floor(rng() * pool.length)] ?? "none") as ArcadeInput["dir"] };
+  }
   const pool = safe.length ? safe : options;
   // choisir la direction qui rapproche le plus de la nourriture
   let bestDir = pool[0], bestDist = Infinity;
   for (const d of pool) {
     const dd = DIRS[d];
-    const dist = Math.abs(head.x + dd.x - food.x) + Math.abs(head.y + dd.y - food.y);
+    let dist = Math.abs(head.x + dd.x - food.x) + Math.abs(head.y + dd.y - food.y);
+    // les forts pénalisent les coups qui enferment (peu de cases libres autour)
+    if (diff >= 8) {
+      const nx = head.x + dd.x, ny = head.y + dd.y;
+      let free = 0;
+      for (const nd of ["up", "down", "left", "right"]) {
+        const px = nx + DIRS[nd].x, py = ny + DIRS[nd].y;
+        if (px >= 0 && py >= 0 && px < state.cols && py < state.rows && !Object.values(state.snakes).some((o) => o.alive && o.body.some((seg) => seg.x === px && seg.y === py))) free++;
+      }
+      dist -= free * 0.6;
+    }
     if (dist < bestDist) { bestDist = dist; bestDir = d; }
   }
-  void rng;
   return { dir: bestDir as ArcadeInput["dir"] };
 }
 
@@ -341,19 +379,67 @@ export function bomberOver(state: BomberState): boolean {
 export function bomberWinner(state: BomberState): PlayerId[] {
   return state.winner ? [state.winner] : [];
 }
-export function bomberBotInput(state: BomberState, botId: PlayerId, rng: Rng): ArcadeInput {
+/** Cases dangereuses (bombes posées, explosions, lignes de feu des bombes). */
+function bomberDangerCells(state: BomberState): Set<string> {
+  const danger = new Set<string>();
+  for (const e of state.explosions) danger.add(`${e.x},${e.y}`);
+  for (const b of state.bombs) {
+    danger.add(`${b.x},${b.y}`);
+    const range = state.players[b.owner]?.range ?? 2;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      for (let i = 1; i <= range; i++) {
+        const x = b.x + dx * i, y = b.y + dy * i;
+        if (x < 0 || y < 0 || x >= state.cols || y >= state.rows || state.grid[y][x] === 1) break;
+        danger.add(`${x},${y}`);
+      }
+    }
+  }
+  return danger;
+}
+
+export function bomberBotInput(state: BomberState, botId: PlayerId, rng: Rng, difficulty = 5): ArcadeInput {
   const p = state.players[botId];
   if (!p || !p.alive) return { dir: "none" };
-  // bot : pose une bombe si sur une case sûre puis fuit, sinon se déplace au hasard
-  if (p.bombs > 0 && !state.bombs.some((b) => b.x === p.x && b.y === p.y) && rng() < 0.3) {
-    return { action: "bomb", dir: "none" };
-  }
-  const dirs = ["up", "down", "left", "right"].filter((d) => {
+  const diff = clampDifficulty(difficulty);
+  const danger = bomberDangerCells(state);
+  const neighbors = ["up", "down", "left", "right"].map((d) => {
     let nx = p.x, ny = p.y;
     if (d === "up") ny--; else if (d === "down") ny++; else if (d === "left") nx--; else nx++;
-    return nx >= 0 && ny >= 0 && nx < state.cols && ny < state.rows && state.grid[ny][nx] === 0 && !state.bombs.some((b) => b.x === nx && b.y === ny);
+    return { d, nx, ny, ok: nx >= 0 && ny >= 0 && nx < state.cols && ny < state.rows && state.grid[ny][nx] === 0 && !danger.has(`${nx},${ny}`) };
   });
-  return { dir: (dirs[Math.floor(rng() * dirs.length)] ?? "none") as ArcadeInput["dir"] };
+  const safe = neighbors.filter((n) => n.ok);
+  // bêtise : les bots faibles se déplacent au hasard, parfois vers le danger
+  if (rng() < blunderChance(diff) * 0.7) {
+    const all = ["up", "down", "left", "right"].map((d) => {
+      let nx = p.x, ny = p.y;
+      if (d === "up") ny--; else if (d === "down") ny++; else if (d === "left") nx--; else nx++;
+      return { d, ok: nx >= 0 && ny >= 0 && nx < state.cols && ny < state.rows && state.grid[ny][nx] === 0 };
+    }).filter((n) => n.ok);
+    return { dir: (all[Math.floor(rng() * all.length)]?.d ?? "none") as ArcadeInput["dir"] };
+  }
+  // les forts posent une bombe quand elle touche un bloc ou un ennemi, puis fuient
+  if (diff >= 7 && p.bombs > 0 && !state.bombs.some((b) => b.x === p.x && b.y === p.y)) {
+    const nearTarget =
+      neighbors.some((n) => state.grid[n.ny]?.[n.nx] === 2) ||
+      Object.entries(state.players).some(([id, q]) => id !== botId && q.alive && Math.abs(q.x - p.x) + Math.abs(q.y - p.y) <= (p.range ?? 2) + 1);
+    if (nearTarget && rng() < 0.6) return { action: "bomb", dir: "none" };
+  } else if (diff >= 4 && diff < 7 && p.bombs > 0 && !state.bombs.some((b) => b.x === p.x && b.y === p.y) && rng() < 0.3) {
+    return { action: "bomb", dir: "none" };
+  }
+  // fuite prioritaire si on est en danger, sinon déplacement sûr vers le centre
+  if (danger.has(`${p.x},${p.y}`) && safe.length) {
+    return { dir: safe[Math.floor(rng() * safe.length)].d as ArcadeInput["dir"] };
+  }
+  if (safe.length) {
+    const cx = (state.cols - 1) / 2, cy = (state.rows - 1) / 2;
+    let best = safe[0], bestScore = Infinity;
+    for (const n of safe) {
+      const score = diff >= 6 ? Math.abs(n.nx - cx) + Math.abs(n.ny - cy) : rng();
+      if (score < bestScore) { bestScore = score; best = n; }
+    }
+    return { dir: best.d as ArcadeInput["dir"] };
+  }
+  return { dir: "none" };
 }
 
 // ---------------------------------------------------------------- RUNNER 3D (projection perspective)
@@ -403,11 +489,21 @@ export function runner3dOver(state: Runner3DState): boolean {
 export function runner3dWinner(state: Runner3DState): PlayerId[] {
   return state.alive ? [state.playerId] : []; // en solo : battu = pas de gagnant
 }
-export function runner3dBotInput(state: Runner3DState, _botId: PlayerId, rng: Rng): ArcadeInput {
+export function runner3dBotInput(state: Runner3DState, _botId: PlayerId, rng: Rng, difficulty = 5): ArcadeInput {
   if (!state.alive) return { dir: "none" };
-  // esquive : trouver la voie libre la plus proche
-  const danger = state.obstacles.filter((o) => o.z - state.z < 120 && o.z - state.z > 0);
-  const lanes = [-1, 0, 1].map((l) => ({ l, danger: danger.some((o) => o.lane === l && o.z - state.z < 90) }));
+  const diff = clampDifficulty(difficulty);
+  // les forts voient plus loin (réagissent tôt), les faibles réagissent tard
+  const window = reactWindow(diff);
+  const danger = state.obstacles.filter((o) => o.z - state.z < window && o.z - state.z > 0);
+  const lanes = [-1, 0, 1].map((l) => ({ l, danger: danger.some((o) => o.lane === l && o.z - state.z < window * 0.75) }));
+  // bêtise : foncer dans une voie dangereuse
+  if (rng() < blunderChance(diff) * 0.8) {
+    const bad = lanes.filter((x) => x.danger);
+    const target = bad.length ? bad[Math.floor(rng() * bad.length)].l : state.lane;
+    if (target < state.lane) return { dir: "left" };
+    if (target > state.lane) return { dir: "right" };
+    return { dir: "none" };
+  }
   const free = lanes.filter((x) => !x.danger);
   const target = free.length ? free[Math.floor(rng() * free.length)].l : state.lane;
   if (target < state.lane) return { dir: "left" };
@@ -464,11 +560,11 @@ export function arcadeWinner(state: ArcadeState): PlayerId[] {
   }
 }
 
-export function arcadeBotInput(state: ArcadeState, botId: PlayerId, rng: Rng): ArcadeInput {
+export function arcadeBotInput(state: ArcadeState, botId: PlayerId, rng: Rng, difficulty = 5): ArcadeInput {
   switch (state.kind) {
-    case "pong": return pongBotInput(state, botId);
-    case "snake": return snakeBotInput(state, botId, rng);
-    case "bomber": return bomberBotInput(state, botId, rng);
-    case "runner3d": return runner3dBotInput(state, botId, rng);
+    case "pong": return pongBotInput(state, botId, difficulty, rng);
+    case "snake": return snakeBotInput(state, botId, rng, difficulty);
+    case "bomber": return bomberBotInput(state, botId, rng, difficulty);
+    case "runner3d": return runner3dBotInput(state, botId, rng, difficulty);
   }
 }

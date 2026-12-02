@@ -4,6 +4,7 @@
  * Chaque moteur : init(params) / input / step(dt) / over / winner / botInput.
  */
 import { PlayerId, Rng } from "../../game-engine/types";
+import { blunderChance, clampDifficulty } from "../../game-engine/botLevels";
 import type { ArcadeInput } from "./logic";
 
 export interface GameParams {
@@ -413,15 +414,27 @@ export function over2(s: ArcadeState2): boolean {
     case "stacker": return stackerOver(s);
   }
 }
-export function botInput2(s: ArcadeState2, rng: Rng, now: number): ArcadeInput & { cell?: number } {
+/** Bêtise de bot : avec une probabilité liée à la difficulté, coup au hasard. */
+function blunder2(s: ArcadeState2, input: ArcadeInput & { cell?: number }, rng: Rng, difficulty: number): ArcadeInput & { cell?: number } {
+  if (rng() >= blunderChance(difficulty) * 0.7) return input;
+  if (s.kind === "whack") return { cell: Math.floor(rng() * 9) };
+  const dirs = ["up", "down", "left", "right", "none"] as const;
+  return { dir: dirs[Math.floor(rng() * dirs.length)] };
+}
+
+export function botInput2(s: ArcadeState2, rng: Rng, now: number, difficulty = 5): ArcadeInput & { cell?: number } {
+  const diff = clampDifficulty(difficulty);
+  let input: ArcadeInput & { cell?: number };
   switch (s.kind) {
-    case "shooter": return shooterBotInput(s, rng);
-    case "breakout": return breakoutBotInput(s);
-    case "flappy": return flappyBotInput(s);
-    case "dodger": return dodgerBotInput(s, rng);
-    case "whack": return whackBotInput(s, rng, now);
-    case "stacker": return stackerBotInput(s, rng);
+    case "shooter": input = shooterBotInput(s, rng); break;
+    case "breakout": input = breakoutBotInput(s); break;
+    case "flappy": input = flappyBotInput(s); break;
+    case "dodger": input = dodgerBotInput(s, rng); break;
+    case "whack": input = whackBotInput(s, rng, now); break;
+    case "stacker": input = stackerBotInput(s, rng); break;
+    default: input = { dir: "none" };
   }
+  return blunder2(s, input, rng, diff);
 }
 export function score2(s: ArcadeState2): number {
   switch (s.kind) {

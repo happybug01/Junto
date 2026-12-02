@@ -37,7 +37,7 @@ describe("Pong", () => {
   it("le bot suit la balle", () => {
     const s = pongInit(["a", "b"], rng());
     s.ball.y = 10;
-    const input = pongBotInput(s, "a");
+    const input = pongBotInput(s, "a", 10, rng());
     expect(input.dir).toBe("up");
   });
 });
@@ -62,7 +62,7 @@ describe("Snake Race", () => {
 
   it("le bot choisit une direction sûre", () => {
     const s = snakeInit(["a", "b"], rng());
-    const input = snakeBotInput(s, "a", rng());
+    const input = snakeBotInput(s, "a", rng(), 10);
     expect(["up", "down", "left", "right"]).toContain(input.dir);
   });
 });
@@ -121,7 +121,7 @@ describe("Runner 3D", () => {
     const s = runner3dInit("a", rng());
     s.lane = 0;
     s.obstacles = [{ lane: 0, z: s.z + 50 }];
-    const input = runner3dBotInput(s, "a", rng());
+    const input = runner3dBotInput(s, "a", rng(), 10);
     expect(["left", "right"]).toContain(input.dir);
   });
 });
