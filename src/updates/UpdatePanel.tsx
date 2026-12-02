@@ -43,21 +43,24 @@ export function UpdatePanel() {
       const update = await checkForUpdate(currentVersion);
       setUpd(update ? { kind: "available", update } : { kind: "uptodate" });
     } catch (e) {
-      setUpd({ kind: "error", message: String(e) });
+      setUpd({ kind: "error", message: `Vérification : ${String(e)}` });
     }
   };
 
   const onDownloadAndInstall = async () => {
     if (upd.kind !== "available") return;
     const update = upd.update;
+    let phase = "Mise à jour";
     setUpd({ kind: "downloading", update, stats: { percent: 0, speedBytesPerSec: 0, etaSec: null } });
     try {
+      phase = "Téléchargement";
       const fileUri = await downloadUpdate(update, (stats) => setUpd({ kind: "downloading", update, stats }));
       if (!(await canInstallPackages())) {
         await openInstallSettings();
         setUpd({ kind: "error", message: "Autorise Junto à installer des packages dans les réglages, puis relance." });
         return;
       }
+      phase = "Installation";
       setUpd({ kind: "installing", update, progress: { sessionId: 0, status: "writing", progress: 0, message: "Préparation…" } });
       const unsubscribe = await installApkWithProgress(fileUri, (progress) => {
         setUpd({ kind: "installing", update, progress });
@@ -67,7 +70,7 @@ export function UpdatePanel() {
       });
       setTimeout(() => unsubscribe(), 120000);
     } catch (e) {
-      setUpd({ kind: "error", message: String(e) });
+      setUpd({ kind: "error", message: `${phase} : ${String(e)}` });
     }
   };
 

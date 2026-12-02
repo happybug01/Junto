@@ -34,3 +34,39 @@ describe("pickLatestUpdate", () => {
     expect(best?.tag).toBe("v0.2.0");
   });
 });
+
+import { checkForUpdate } from "../index";
+
+describe("checkForUpdate (fetch mocké)", () => {
+  it("trouve la dernière release supérieure à la version actuelle", async () => {
+    const fetchMock = (async () => ({
+      ok: true,
+      status: 200,
+      json: async () => [
+        { tag_name: "v0.2.1", name: "v0.2.1", prerelease: true, assets: [{ name: "a.apk", size: 100, browser_download_url: "https://x/a.apk" }] },
+        { tag_name: "v0.1.0", name: "v0.1.0", prerelease: true, assets: [{ name: "b.apk", size: 100, browser_download_url: "https://x/b.apk" }] },
+      ],
+      text: async () => "",
+    })) as unknown as typeof fetch;
+    const u = await checkForUpdate("0.1.6", fetchMock);
+    expect(u?.tag).toBe("v0.2.1");
+  });
+
+  it("renvoie null si déjà à jour", async () => {
+    const fetchMock = (async () => ({
+      ok: true, status: 200,
+      json: async () => [{ tag_name: "v0.2.1", prerelease: true, assets: [{ name: "a.apk", size: 1, browser_download_url: "u" }] }],
+      text: async () => "",
+    })) as unknown as typeof fetch;
+    expect(await checkForUpdate("0.2.1", fetchMock)).toBeNull();
+  });
+
+  it("erreur claire si GitHub refuse (403)", async () => {
+    const fetchMock = (async () => ({
+      ok: false, status: 403,
+      json: async () => ({}),
+      text: async () => "API rate limit exceeded",
+    })) as unknown as typeof fetch;
+    await expect(checkForUpdate("0.1.0", fetchMock)).rejects.toThrow("HTTP 403");
+  });
+});

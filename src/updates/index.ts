@@ -14,7 +14,11 @@ import * as FileSystem from "expo-file-system/legacy";
 import Constants from "expo-constants";
 
 export const GITHUB_REPO = "happybug01/Junto";
-export const UPDATES_DIR = `${FileSystem.cacheDirectory ?? "file://cache/"}updates/`;
+function updatesDir(): string {
+  const base = FileSystem.cacheDirectory ?? FileSystem.documentDirectory ?? "file://cache/";
+  return `${base}updates/`;
+}
+export const UPDATES_DIR = updatesDir();
 
 export interface UpdateInfo {
   tag: string;
@@ -76,11 +80,24 @@ export async function checkForUpdate(
 ): Promise<UpdateInfo | null> {
   const url = `https://api.github.com/repos/${GITHUB_REPO}/releases?per_page=20`;
   const res = await fetchFn(url, {
-    headers: { Accept: "application/vnd.github+json" },
+    headers: {
+      Accept: "application/vnd.github+json",
+      "User-Agent": `Junto-App/${currentVersion}`, // requis par l'API GitHub
+      "X-GitHub-Api-Version": "2022-11-28",
+    },
   });
-  if (!res.ok) throw new Error(`GitHub releases: HTTP ${res.status}`);
+  if (!res.ok) {
+    const body = (await res.text().catch(() => "")).slice(0, 200);
+    throw new Error(`GitHub injoignable (HTTP ${res.status})${body ? `: ${body}` : ""}`);
+  }
   const releases = (await res.json()) as GitHubRelease[];
   return pickLatestUpdate(releases.filter((r) => Array.isArray(r.assets)), currentVersion);
+}
+
+/** Résout la redirection GitHub (302) pour obtenir l'URL de téléchargement directe. */
+export async function resolveDownloadUrl(apkUrl: string, fetchFn: typeof fetch = fetch): Promise<string> {
+  const res = await fetchFn(apkUrl, { method: "HEAD", redirect: "follow" });
+  return res.url || apkUrl;
 }
 
 /** Stats de téléchargement calculées entre deux callbacks (pur, testable). */
@@ -142,10 +159,18 @@ export async function downloadUpdate(
   let prevWritten = 0;
   let prevElapsed = 0;
   const total = update.size > 0 ? update.size : 0;
+  // GitHub redirige (302) vers un CDN : on résout d'abord l'URL finale pour
+  // télécharger directement dessus (plus fiable qu'une redirection en cours).
+  let url = update.apkUrl;
+  try {
+    url = await resolveDownloadUrl(update.apkUrl);
+  } catch {
+    url = update.apkUrl; // si le HEAD échoue, on tente l'URL d'origine
+  }
   const resumable = FileSystem.createDownloadResumable(
-    update.apkUrl,
+    url,
     dest,
-    {},
+    { headers: { "User-Agent": "Junto-App" } },
     (p) => {
       const elapsed = (Date.now() - start) / 1000;
       const written = p.totalBytesWritten;
@@ -157,7 +182,14 @@ export async function downloadUpdate(
     }
   );
   const result = await resumable.downloadAsync();
-  if (!result || !result.uri) throw new Error("Téléchargement interrompu");
+  if (!result || !result.uri || result.status !== 200) {
+    throw new Error(`Téléchargement échoué (HTTP ${result?.status ?? "inconnu"})`);
+  }
+  // vérifie que le fichier fait bien la taille annoncée
+  const info = await FileSystem.getInfoAsync(result.uri);
+  if (info.exists && total > 0 && info.size !== undefined && Math.abs(info.size - total) > 1024 * 1024) {
+    throw new Error(`APK incomplète (${formatBytes(info.size)} / ${formatBytes(total)})`);
+  }
   return result.uri;
 }
 
